@@ -1,0 +1,303 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Clock, Heart, Search, Tag, X } from 'lucide-react';
+import type { MealType, PlanEvaluation, Recipe, Settings } from '../../shared/types';
+import { MEAL_TYPE_LABELS, MEAL_TYPE_ORDER } from '../../shared/types';
+import { RECIPES } from '../../shared/recipes';
+import { recipeAllowed } from '../../shared/planner';
+import { formatMinutes, money, skillLabel } from '../lib/format';
+import { Badge, EmptyState, RecipeGlyph, SafetyNote, cx } from '../components/Ui';
+
+type ViewMode = 'plan' | 'all' | 'favorites';
+
+export function RecipesTab({
+  evaluation,
+  settings,
+  favorites,
+  onOpenRecipe,
+  onToggleFavorite,
+  costForRecipe,
+  dealIdsForRecipe,
+}: {
+  evaluation: PlanEvaluation;
+  settings: Settings;
+  favorites: string[];
+  onOpenRecipe: (recipeId: string) => void;
+  onToggleFavorite: (recipeId: string) => void;
+  costForRecipe: (recipeId: string) => number;
+  dealIdsForRecipe: (recipeId: string) => string[];
+}) {
+  const [view, setView] = useState<ViewMode>('plan');
+  const [mealFilter, setMealFilter] = useState<'all' | MealType>('all');
+  const [query, setQuery] = useState('');
+
+  const plannedIds = useMemo(
+    () => new Set(evaluation.batches.map((batch) => batch.recipeId)),
+    [evaluation.batches],
+  );
+  const batchByRecipe = useMemo(
+    () => Object.fromEntries(evaluation.batches.map((batch) => [batch.recipeId, batch])),
+    [evaluation.batches],
+  );
+
+  const allowedRecipes = useMemo(() => RECIPES.filter((recipe) => recipeAllowed(recipe, settings)), [settings]);
+  const allowedIds = useMemo(() => new Set(allowedRecipes.map((recipe) => recipe.id)), [allowedRecipes]);
+  const allowedFavorites = useMemo(
+    () => favorites.filter((id) => allowedIds.has(id)),
+    [favorites, allowedIds],
+  );
+
+  useEffect(() => {
+    if (view === 'plan' && evaluation.batches.length === 0) setView('all');
+  }, [view, evaluation.batches.length]);
+
+  const tokens = useMemo(() => query.trim().toLowerCase().split(/\s+/).filter(Boolean), [query]);
+
+  const pool = useMemo(() => {
+    if (view === 'plan') {
+      return evaluation.batches
+        .map((batch) => RECIPES.find((recipe) => recipe.id === batch.recipeId))
+        .filter((recipe): recipe is Recipe => Boolean(recipe));
+    }
+    if (view === 'favorites') {
+      return allowedRecipes.filter((recipe) => allowedFavorites.includes(recipe.id));
+    }
+    return allowedRecipes;
+  }, [view, evaluation.batches, allowedRecipes, allowedFavorites]);
+
+  const mealCounts = useMemo(() => {
+    const counts: Record<MealType, number> = { breakfast: 0, lunch: 0, dinner: 0, snack: 0 };
+    for (const recipe of pool) counts[recipe.mealType] += 1;
+    return counts;
+  }, [pool]);
+
+  const filtered = useMemo(() => {
+    const matched = pool.filter((recipe) => {
+      if (mealFilter !== 'all' && recipe.mealType !== mealFilter) return false;
+      if (!tokens.length) return true;
+      const haystack = `${recipe.name} ${recipe.description} ${recipe.cuisines.join(' ')} ${recipe.ingredients
+        .map((item) => item.ingredientId.replace(/_/g, ' '))
+        .join(' ')}`.toLowerCase();
+      return tokens.every((token) => haystack.includes(token));
+    });
+    if (view === 'all') {
+      return [...matched].sort((a, b) => {
+        const aFav = allowedFavorites.includes(a.id) ? 0 : 1;
+        const bFav = allowedFavorites.includes(b.id) ? 0 : 1;
+        if (aFav !== bFav) return aFav - bFav;
+        return a.name.localeCompare(b.name);
+      });
+    }
+    return matched;
+  }, [pool, mealFilter, tokens, view, allowedFavorites]);
+
+  const hiddenFavorites = favorites.length - allowedFavorites.length;
+  const hasFilters = mealFilter !== 'all' || Boolean(query.trim());
+
+  const clearFilters = () => {
+    setMealFilter('all');
+    setQuery('');
+  };
+
+  const emptyTitle =
+    view === 'favorites'
+      ? 'No favorite recipes fit here'
+      : view === 'plan'
+        ? 'No recipes in this plan yet'
+        : hasFilters
+          ? 'No recipes match'
+          : 'No recipes fit these filters';
+
+  return (
+    <div className="tab recipes-tab">
+      <div className="tab-head">
+        <div>
+          <div className="eyebrow">Recipe box</div>
+          <h1>Recipes that fit your kitchen</h1>
+          <p className="tab-sub">
+            {allowedRecipes.length} recipes use only your selected appliances, fit your time, and avoid your listed
+            allergens. Open one for amounts, steps, and built-in timers.
+          </p>
+        </div>
+      </div>
+
+      <div className="library-controls">
+        <div className="search-box">
+          <Search size={18} aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search recipes or ingredients…"
+            aria-label="Search recipes"
+            autoComplete="off"
+            maxLength={60}
+          />
+          {query ? (
+            <button type="button" className="search-clear" onClick={() => setQuery('')} aria-label="Clear recipe search">
+              <X size={16} />
+            </button>
+          ) : null}
+        </div>
+
+        <div className="view-tabs" role="group" aria-label="Recipe list">
+          <button
+            type="button"
+            className={cx('view-tab', view === 'plan' && 'is-active')}
+            aria-pressed={view === 'plan'}
+            onClick={() => setView('plan')}
+          >
+            In this plan
+            <span>{evaluation.batches.length}</span>
+          </button>
+          <button
+            type="button"
+            className={cx('view-tab', view === 'all' && 'is-active')}
+            aria-pressed={view === 'all'}
+            onClick={() => setView('all')}
+          >
+            All that fit
+            <span>{allowedRecipes.length}</span>
+          </button>
+          <button
+            type="button"
+            className={cx('view-tab', view === 'favorites' && 'is-active')}
+            aria-pressed={view === 'favorites'}
+            onClick={() => setView('favorites')}
+          >
+            <Heart size={14} fill={view === 'favorites' ? 'currentColor' : 'none'} aria-hidden="true" />
+            Favorites
+            <span>{allowedFavorites.length}</span>
+          </button>
+        </div>
+
+        <div className="chip-scroll" role="group" aria-label="Filter recipes by meal">
+          <button
+            type="button"
+            className={cx('filter-chip filter-chip--plain', mealFilter === 'all' && 'is-active')}
+            aria-pressed={mealFilter === 'all'}
+            onClick={() => setMealFilter('all')}
+          >
+            All meals
+            <span className="chip-count">{pool.length}</span>
+          </button>
+          {MEAL_TYPE_ORDER.map((mealType) => (
+            <button
+              key={mealType}
+              type="button"
+              className={cx('filter-chip filter-chip--plain', mealFilter === mealType && 'is-active')}
+              aria-pressed={mealFilter === mealType}
+              onClick={() => setMealFilter(mealType)}
+              disabled={mealCounts[mealType] === 0}
+            >
+              {MEAL_TYPE_LABELS[mealType]}
+              <span className="chip-count">{mealCounts[mealType]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <SafetyNote className="safety-note--slim">
+        These recipes pass your filters: no listed allergens, only your appliances, and within your limits. Always check
+        labels before you cook.
+      </SafetyNote>
+
+      {view === 'favorites' && hiddenFavorites > 0 ? (
+        <p className="deals-note">
+          {hiddenFavorites} saved {hiddenFavorites === 1 ? 'recipe is' : 'recipes are'} hidden because they no longer fit
+          your current filters.
+        </p>
+      ) : null}
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={view === 'favorites' ? <Heart size={24} /> : <Search size={24} />}
+          title={emptyTitle}
+          action={
+            hasFilters ? (
+              <button type="button" className="btn btn--ghost" onClick={clearFilters}>
+                Clear filters
+              </button>
+            ) : view === 'favorites' ? (
+              <button type="button" className="btn btn--ghost" onClick={() => setView('all')}>
+                Browse all that fit
+              </button>
+            ) : undefined
+          }
+        >
+          {view === 'favorites'
+            ? allowedFavorites.length === 0
+              ? 'Tap the heart on any recipe to save it here. Saved recipes that break your filters stay hidden.'
+              : 'Try another meal type or clear the search.'
+            : view === 'plan'
+              ? 'No meals are planned yet. Open Settings to loosen a filter, then regenerate the plan.'
+              : 'Try another meal type, clear the search, or loosen a filter in Settings.'}
+        </EmptyState>
+      ) : (
+        <div className="recipe-grid">
+          {filtered.map((recipe) => {
+            const batch = batchByRecipe[recipe.id];
+            const isFavorite = favorites.includes(recipe.id);
+            const inPlan = plannedIds.has(recipe.id);
+            const dealCount = dealIdsForRecipe(recipe.id).length;
+            const cost = batch ? batch.costPerServing : costForRecipe(recipe.id);
+            return (
+              <article key={recipe.id} className={cx('recipe-card', inPlan && 'is-in-plan')}>
+                <button
+                  type="button"
+                  className="fav-btn"
+                  onClick={() => onToggleFavorite(recipe.id)}
+                  aria-label={isFavorite ? `Remove ${recipe.name} from favorites` : `Save ${recipe.name} to favorites`}
+                  aria-pressed={isFavorite}
+                >
+                  <Heart size={17} fill={isFavorite ? 'currentColor' : 'none'} />
+                </button>
+                <button type="button" className="recipe-card-main" onClick={() => onOpenRecipe(recipe.id)}>
+                  <div className="recipe-card-top">
+                    <RecipeGlyph recipe={recipe} size="md" />
+                    {inPlan ? <Badge tone="ink">In plan{batch && batch.batches > 1 ? ` · ${batch.batches}×` : ''}</Badge> : null}
+                  </div>
+                  <div className="recipe-card-copy">
+                    <div className="recipe-card-kicker">
+                      <span>{MEAL_TYPE_LABELS[recipe.mealType]}</span>
+                      {recipe.cuisines.length ? <span>· {recipe.cuisines[0]}</span> : null}
+                    </div>
+                    <h3>{recipe.name}</h3>
+                    <p>{recipe.description}</p>
+                  </div>
+                  <div className="recipe-card-tags">
+                    {dealCount > 0 ? (
+                      <Badge tone="green">
+                        <Tag size={11} aria-hidden="true" />
+                        {dealCount} on sale
+                      </Badge>
+                    ) : null}
+                    {recipe.leftoverFriendly ? <Badge tone="violet">Leftover-friendly</Badge> : null}
+                    <Badge tone="neutral">{skillLabel(recipe.skill)}</Badge>
+                  </div>
+                  <div className="recipe-card-foot">
+                    <span className="recipe-card-meta">
+                      <Clock size={13} aria-hidden="true" />
+                      {formatMinutes(recipe.totalMin)}
+                      <span aria-hidden="true">·</span>
+                      {money(cost)}/serving
+                    </span>
+                    {batch && batch.totalServings > recipe.baseServings ? (
+                      <span className="recipe-card-batch">{batch.totalServings} servings planned</span>
+                    ) : (
+                      <span className="recipe-card-open">View recipe</span>
+                    )}
+                  </div>
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <p className="footnote">
+        Cost per serving uses the current public prices and labelled estimates from your plan. The grocery
+        list prices full packages separately. Recipes that are not in the plan show a stand-alone estimate.
+      </p>
+    </div>
+  );
+}
