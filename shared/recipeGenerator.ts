@@ -1122,7 +1122,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Spoon the curry into deep bowls, dividing the {hero} and vegetables evenly, and add plenty of sauce. Steamed rice or warm flatbread on the side makes it a full meal.',
   },
   {
-    key: 'pasta_toss', picture: 'pasta', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 28, extraMin: 0, leftoverFriendly: true,
+    key: 'pasta_toss', picture: 'pasta_toss', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 28, extraMin: 0, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'cookBase', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'combine', 'finish', 'serve', 'store'],
     heroes: QUICK_HEROES, kits: SAVORY_END, sideRole: 'base', bases: ['pasta', 'spaghetti', 'ziti', 'orzo'], vegs: VEG_COOK, vessel: 'skillet', baseStyle: 'toss',
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} ${n.base}`,
@@ -1130,7 +1130,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Twirl the pasta into warm bowls or plates, making sure each portion gets its share of {hero} and vegetables, and finish with a drizzle of olive oil and a crack of black pepper.',
   },
   {
-    key: 'pasta_bake', picture: 'casserole', mealTypes: ['dinner'], appliances: ['stove', 'oven'], skill: 2, activeMin: 20, extraMin: 25, leftoverFriendly: true,
+    key: 'pasta_bake', picture: 'pasta_bake', mealTypes: ['dinner'], appliances: ['stove', 'oven'], skill: 2, activeMin: 20, extraMin: 25, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'preheatOven', 'cookBase', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'mixBake', 'bake', 'rest', 'finish', 'serve', 'store'],
     heroes: QUICK_HEROES, kits: SAVORY, sideRole: 'base', bases: ['pasta', 'spaghetti', 'ziti', 'orzo'], vegs: VEG_COOK, vessel: 'baking dish', temp: 400, bakeMin: 25,
     name: (n) => `${n.adj} Baked ${n.base} with ${n.hero} & ${n.veg}`,
@@ -1171,7 +1171,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Set out the warm tortillas and the pan of filling, and let everyone fill their own tacos at the table. Put out lime wedges and hot sauce for anyone who wants extra kick.',
   },
   {
-    key: 'burrito_bowl', picture: 'bowl', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 1, activeMin: 28, extraMin: 0, leftoverFriendly: true,
+    key: 'burrito_bowl', picture: 'burrito_bowl', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 1, activeMin: 28, extraMin: 0, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'cookBase', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'combine', 'finish', 'serve', 'store'],
     heroes: QUICK_HEROES, kits: [...TACO_KITS, ...FINISH_KITS],
     sideRole: 'base', bases: ['rice'], vegs: ['bell_pepper', 'corn', 'tomatoes', 'spinach', 'zucchini', 'frozen_butternut_squash'], vessel: 'skillet', baseStyle: 'plate',
@@ -1180,7 +1180,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Fluff the rice with a fork and divide it among deep bowls, then spoon the {hero} and vegetables over the top. Serve with lime wedges, hot sauce, and napkins.',
   },
   {
-    key: 'pilaf', picture: 'bowl', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 16, extraMin: 22, leftoverFriendly: true,
+    key: 'pilaf', picture: 'pilaf', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 16, extraMin: 22, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'addBase', 'liquid', 'simmerRice', 'finish', 'serve', 'store'],
     heroes: HOT_HEROES.filter((id) => id !== 'ground_beef' && id !== 'beef_stew' && id !== 'flank_steak'), kits: SAVORY,
     sideRole: 'base', bases: ['rice', 'orzo', 'couscous', 'barley'], vegs: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16], baseServings: 4,
@@ -1189,7 +1189,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Fluff the pilaf with a fork and spoon it onto plates or into wide bowls. Serve right away, while the grains are fluffy and the vegetables are bright.',
   },
   {
-    key: 'risotto', picture: 'bowl', mealTypes: ['dinner'], appliances: ['stove'], skill: 3, activeMin: 32, extraMin: 0, leftoverFriendly: false,
+    key: 'risotto', picture: 'risotto', mealTypes: ['dinner'], appliances: ['stove'], skill: 3, activeMin: 32, extraMin: 0, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'addBase', 'liquid', 'kitAdd', 'finish', 'serve', 'store'],
     heroes: ['chicken_breast', 'chicken_thighs', 'shrimp', 'white_fish', 'tofu', 'chickpeas', 'white_beans', 'lentils', 'mushrooms', 'salmon'], kits: SAVORY_END,
     sideRole: 'base', bases: ['rice'], vegs: VEG_COOK, vessel: 'saucepan', liquid: ['vegetable_broth', 24],
@@ -1198,7 +1198,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Spoon the risotto into warm, shallow bowls and tap the bottom of each bowl so it spreads out and settles. Serve right away, while it is loose and creamy.',
   },
   {
-    key: 'noodle_soup', picture: 'soup', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 25, extraMin: 18, leftoverFriendly: true,
+    key: 'noodle_soup', picture: 'noodle_soup', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 25, extraMin: 18, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'liquid', 'simmer', 'addBase', 'simmerRice', 'finish', 'serve', 'store'],
     heroes: HOT_HEROES.filter((id) => id !== 'ground_beef' && id !== 'beef_stew' && id !== 'flank_steak' && id !== 'black_beans'), kits: SAVORY,
     sideRole: 'base', bases: ['spaghetti', 'pasta', 'orzo', 'couscous'], vegs: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16], baseServings: 4,
@@ -1226,7 +1226,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Set a baked potato on each plate and spoon any extra vegetables and topping over the top. Serve right away, while the potato is fluffy and steaming inside.',
   },
   {
-    key: 'stuffed_pepper', picture: 'casserole', mealTypes: ['dinner'], appliances: ['stove', 'oven'], skill: 2, activeMin: 28, extraMin: 32, leftoverFriendly: true,
+    key: 'stuffed_pepper', picture: 'stuffed_pepper', mealTypes: ['dinner'], appliances: ['stove', 'oven'], skill: 2, activeMin: 28, extraMin: 32, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'preheatOven', 'cookBase', 'aromatics', 'brown', 'addVeg', 'mixFilling', 'stuffPepper', 'rest', 'finish', 'serve', 'store'],
     heroes: ['ground_beef', 'ground_turkey', 'black_beans', 'chickpeas', 'white_beans', 'lentils', 'tofu'], kits: SAVORY,
     sideRole: 'base', bases: ['rice', 'orzo', 'couscous', 'barley'], vegs: ['spinach', 'tomatoes', 'zucchini', 'mushrooms', 'corn', 'frozen_peas_carrots'],
@@ -1237,7 +1237,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Set one or two stuffed peppers on each plate and spoon the pan juices over the top. Serve with a simple green salad or a piece of crusty bread.',
   },
   {
-    key: 'skewers', picture: 'sheet_pan', mealTypes: ['dinner'], appliances: ['oven'], skill: 1, activeMin: 18, extraMin: 15, leftoverFriendly: true,
+    key: 'skewers', picture: 'skewers', mealTypes: ['dinner'], appliances: ['oven'], skill: 1, activeMin: 18, extraMin: 15, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'preheatOven', 'lineSheetPan', 'cookBase', 'tossHero', 'skewer', 'bake', 'combine', 'finish', 'serve', 'store'],
     heroes: ['chicken_thighs', 'chicken_breast', 'flank_steak', 'salmon', 'shrimp', 'tofu', 'mushrooms'], kits: SAVORY,
     sideRole: 'base', bases: ['rice', 'couscous', 'orzo', 'barley'], vegs: ['bell_pepper', 'zucchini', 'tomatoes', 'broccoli'], temp: 425, bakeMin: 15,
@@ -1247,7 +1247,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Slide the skewers onto a platter and let everyone take a few, or slide the pieces right onto the {base} on each plate. Spoon the roasting juices over the top and serve hot.',
   },
   {
-    key: 'foil_pack', picture: 'sheet_pan', mealTypes: ['dinner', 'lunch'], appliances: ['oven'], skill: 1, activeMin: 15, extraMin: 20, leftoverFriendly: false,
+    key: 'foil_pack', picture: 'foil_pack', mealTypes: ['dinner', 'lunch'], appliances: ['oven'], skill: 1, activeMin: 15, extraMin: 20, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'preheatOven', 'lineSheetPan', 'foilPack', 'bake', 'finish', 'serve', 'store'],
     heroes: ['salmon', 'white_fish', 'shrimp', 'chicken_breast', 'chicken_thighs', 'tofu'], kits: SAVORY,
     sideRole: 'veg', sides: VEG_COOK, temp: 400, bakeMin: 20, fixed: [['olive_oil', 2]],
@@ -1256,7 +1256,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Open each pack carefully at the table, watching for the hot steam inside, and slide the {hero} and vegetables onto plates. Spoon the juices from the foil over the top.',
   },
   {
-    key: 'meatballs', picture: 'skillet', mealTypes: ['dinner'], appliances: ['stove'], skill: 2, activeMin: 30, extraMin: 15, leftoverFriendly: true,
+    key: 'meatballs', picture: 'meatballs', mealTypes: ['dinner'], appliances: ['stove'], skill: 2, activeMin: 30, extraMin: 15, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'cookBase', 'shapeBalls', 'searBalls', 'addVeg', 'kitAdd', 'simmer', 'combine', 'finish', 'serve', 'store'],
     heroes: ['ground_beef', 'ground_turkey', 'black_beans', 'chickpeas', 'lentils', 'tofu', 'salmon', 'white_fish'], kits: SAVORY,
     sideRole: 'base', bases: ['spaghetti', 'pasta', 'ziti', 'orzo', 'couscous', 'barley', 'rice'], vegs: ['spinach', 'zucchini', 'mushrooms', 'bell_pepper', 'celery', 'carrots'],
@@ -1276,7 +1276,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Ladle the chili into deep bowls and top with grated cheese, sliced scallions, or a spoonful of yogurt if you have them. Serve with tortilla chips or cornbread on the side.',
   },
   {
-    key: 'slow_cooker', picture: 'stew', mealTypes: ['dinner', 'lunch'], appliances: ['slow_cooker'], skill: 1, activeMin: 15, extraMin: 360, leftoverFriendly: true,
+    key: 'slow_cooker', picture: 'slow_cooker', mealTypes: ['dinner', 'lunch'], appliances: ['slow_cooker'], skill: 1, activeMin: 15, extraMin: 360, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'assembleSlow', 'slowCook', 'finish', 'serve', 'store'],
     heroes: HOT_HEROES, kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, liquid: ['vegetable_broth', 8], fixed: [['onions', 0.5]], baseServings: 4,
     name: (n) => `${n.adj} Slow-Cooker ${n.hero} & ${n.veg}`,
@@ -1284,7 +1284,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Spoon the stew into deep bowls, making sure each portion gets plenty of {hero} and vegetables. Serve over rice, noodles, or mashed potatoes if you like.',
   },
   {
-    key: 'pressure_cooker', picture: 'stew', mealTypes: ['dinner', 'lunch'], appliances: ['pressure_cooker'], skill: 2, activeMin: 15, extraMin: 25, leftoverFriendly: true,
+    key: 'pressure_cooker', picture: 'pressure_cooker', mealTypes: ['dinner', 'lunch'], appliances: ['pressure_cooker'], skill: 2, activeMin: 15, extraMin: 25, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'assembleSlow', 'pressureCook', 'finish', 'serve', 'store'],
     heroes: HOT_HEROES, kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, liquid: ['vegetable_broth', 8], fixed: [['onions', 0.5]], baseServings: 4,
     name: (n) => `${n.adj} Pressure-Cooker ${n.hero} & ${n.veg}`,
@@ -1292,7 +1292,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Release any last steam, open the lid, and spoon the stew into deep bowls. Serve over rice or noodles, or with a hunk of bread for mopping up the sauce.',
   },
   {
-    key: 'rice_cooker', picture: 'bowl', mealTypes: ['dinner', 'lunch'], appliances: ['rice_cooker'], skill: 1, activeMin: 10, extraMin: 22, leftoverFriendly: true,
+    key: 'rice_cooker', picture: 'rice_cooker', mealTypes: ['dinner', 'lunch'], appliances: ['rice_cooker'], skill: 1, activeMin: 10, extraMin: 22, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'riceCooker', 'finish', 'serve', 'store'],
     heroes: ['chicken_thighs', 'chicken_breast', 'shrimp', 'tofu', 'black_beans', 'chickpeas', 'white_beans', 'lentils', 'salmon', 'white_fish', 'mushrooms'],
     kits: ['ginger_soy', 'scallion_ginger', 'honey_soy', 'lime_chili', 'taco_lime', 'chili_tomato', 'coconut_curry', 'lemon_oregano', 'savory_gravy', 'med_tomato'],
@@ -1302,7 +1302,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Open the lid, fluff everything together with a rice paddle or fork, and spoon into bowls. Serve right away with a little extra sauce from the pot spooned over the top.',
   },
   {
-    key: 'microwave', picture: 'bowl', mealTypes: ['dinner', 'lunch'], appliances: ['microwave'], skill: 1, activeMin: 10, extraMin: 8, leftoverFriendly: false,
+    key: 'microwave', picture: 'microwave', mealTypes: ['dinner', 'lunch'], appliances: ['microwave'], skill: 1, activeMin: 10, extraMin: 8, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'microBowl', 'finish', 'serve', 'store'],
     heroes: ['chicken_breast', 'chicken_thighs', 'salmon', 'white_fish', 'shrimp', 'tofu', 'potatoes', 'sweet_potatoes', 'chickpeas', 'black_beans', 'white_beans', 'mushrooms'],
     kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, bakeMin: 7,
@@ -1320,7 +1320,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Cut each quesadilla into wedges and pile them on plates. Serve with salsa, a spoonful of yogurt, or extra lime wedges for dipping and squeezing.',
   },
   {
-    key: 'grain_bowl', picture: 'bowl', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 26, extraMin: 0, leftoverFriendly: true,
+    key: 'grain_bowl', picture: 'grain_bowl', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 26, extraMin: 0, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'cookBase', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'combine', 'finish', 'serve', 'store'],
     heroes: QUICK_HEROES, kits: SAVORY_END, sideRole: 'base', bases: ['rice', 'couscous', 'orzo', 'barley'], vegs: VEG_ANY, vessel: 'skillet', baseStyle: 'plate',
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Grain Bowl`,
@@ -1328,7 +1328,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Fluff the {base} and divide it among deep bowls, then spoon the {hero} and vegetables over the top. Serve with extra sauce, a squeeze of lemon, and a fork for digging in.',
   },
   {
-    key: 'skillet_pasta', picture: 'pasta', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 24, extraMin: 14, leftoverFriendly: true,
+    key: 'skillet_pasta', picture: 'skillet_pasta', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 24, extraMin: 14, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'addBase', 'liquid', 'simmerRice', 'finish', 'serve', 'store'],
     heroes: QUICK_HEROES, kits: SAVORY, sideRole: 'base', bases: ['pasta', 'spaghetti', 'ziti', 'orzo'], vegs: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16],
     name: (n) => `${n.adj} One-Pot ${n.hero} & ${n.veg} ${n.base}`,
@@ -1336,7 +1336,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Stir the pasta once more from the bottom of the pot and divide it among warm bowls, making sure each portion gets plenty of {hero} and vegetables. Finish with a crack of black pepper.',
   },
   {
-    key: 'warm_salad', picture: 'salad', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 22, extraMin: 0, leftoverFriendly: false, strictVariety: true,
+    key: 'warm_salad', picture: 'warm_salad', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 22, extraMin: 0, leftoverFriendly: false, strictVariety: true,
     phases: ['prep', 'kitPrep', 'brown', 'tossSalad', 'finish', 'serve', 'store'],
     heroes: ['chicken_breast', 'chicken_thighs', 'flank_steak', 'salmon', 'shrimp', 'tofu', 'chickpeas', 'black_beans', 'white_beans'], kits: COLD_KITS,
     sideRole: 'veg', sides: VEG_RAW, vessel: 'skillet',
@@ -1345,7 +1345,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Pile the dressed {veg} onto plates or into wide bowls and top with the warm {hero}, then spoon over any dressing left in the bowl. Serve right away, while the hot-and-cool contrast is at its best.',
   },
   {
-    key: 'tortilla_pizza', picture: 'sheet_pan', mealTypes: ['dinner', 'lunch'], appliances: ['oven'], skill: 1, activeMin: 12, extraMin: 14, leftoverFriendly: false,
+    key: 'tortilla_pizza', picture: 'tortilla_pizza', mealTypes: ['dinner', 'lunch'], appliances: ['oven'], skill: 1, activeMin: 12, extraMin: 14, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'preheatOven', 'lineSheetPan', 'assemblePizza', 'finish', 'serve', 'store'],
     heroes: ['chicken_breast', 'ground_beef', 'black_beans', 'chickpeas', 'white_beans', 'mushrooms', 'tofu', 'tuna', 'turkey_deli', 'cheddar_cheese'],
     kits: ['marinara_mozzarella', 'garlic_tomato', 'med_tomato', 'ricotta_herb', 'roasted_paprika', 'taco_lime', 'salsa_cheddar', 'avocado_lime', 'tomato_cream', 'creamy_scallion', 'spiced_tomato', 'spinach_ricotta', 'bbq_spice', 'lemon_butter', 'cajun_spice', 'salsa_avocado', 'cheddar_scallion', 'greek_yogurt_swirl', 'garlic_herb_oil', 'paprika_breakfast', 'hummus_lemon'],
@@ -1355,7 +1355,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Slide each pizza onto a cutting board and cut it into wedges with a pizza cutter or a sharp knife. Serve right away, while the edges are crisp and the topping is piping hot.',
   },
   {
-    key: 'green_salad', picture: 'salad', mealTypes: ['lunch'], appliances: [], skill: 1, activeMin: 15, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
+    key: 'green_salad', picture: 'green_salad', mealTypes: ['lunch'], appliances: [], skill: 1, activeMin: 15, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'tossSalad', 'finish', 'serve', 'store'],
     heroes: COLD_HEROES, kits: COLD_KITS, sideRole: 'veg', sides: VEG_RAW,
     name: (n) => `${n.adj} ${n.hero} Salad with ${n.veg}`,
@@ -1363,7 +1363,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Divide the salad between bowls or plates and top with extra {hero}. Serve right away, while the vegetables are crisp and the dressing is fresh.',
   },
   {
-    key: 'grain_salad', picture: 'salad', mealTypes: ['lunch'], appliances: ['stove'], skill: 1, activeMin: 25, extraMin: 0, leftoverFriendly: false, chilled: true, strictVariety: true,
+    key: 'grain_salad', picture: 'grain_salad', mealTypes: ['lunch'], appliances: ['stove'], skill: 1, activeMin: 25, extraMin: 0, leftoverFriendly: false, chilled: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'cookBase', 'combineSalad', 'finish', 'serve', 'store'],
     heroes: COLD_HEROES, kits: COLD_KITS, sideRole: 'base', bases: ['couscous', 'orzo', 'barley', 'rice'], vegs: VEG_RAW,
     name: (n) => `${n.adj} ${n.base} Salad with ${n.hero} & ${n.veg}`,
@@ -1371,7 +1371,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Spoon the salad into bowls or lunch containers and top with a little extra {hero}. Serve right away, or cover and refrigerate for up to 2 days and toss again before eating.',
   },
   {
-    key: 'pasta_salad', picture: 'salad', mealTypes: ['lunch'], appliances: ['stove'], skill: 1, activeMin: 22, extraMin: 0, leftoverFriendly: false, chilled: true, strictVariety: true,
+    key: 'pasta_salad', picture: 'pasta_salad', mealTypes: ['lunch'], appliances: ['stove'], skill: 1, activeMin: 22, extraMin: 0, leftoverFriendly: false, chilled: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'cookBase', 'combineSalad', 'finish', 'serve', 'store'],
     heroes: COLD_HEROES, kits: ['lemon_oregano', 'mayo_herb', 'yogurt_garlic', 'hummus_lemon', 'avocado_lime', 'creamy_scallion', 'ginger_soy', 'lime_chili', 'scallion_ginger'],
     sideRole: 'base', bases: ['pasta', 'spaghetti', 'ziti', 'orzo'], vegs: VEG_RAW,
@@ -1399,7 +1399,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Cut each wrap in half on a diagonal and stand the halves on a plate, or wrap them tightly for lunch. Serve right away, or refrigerate for up to a day and add the avocado just before eating.',
   },
   {
-    key: 'hummus_plate', picture: 'hummus', mealTypes: ['lunch', 'snack'], appliances: [], skill: 1, activeMin: 10, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
+    key: 'hummus_plate', picture: 'hummus_plate', mealTypes: ['lunch', 'snack'], appliances: [], skill: 1, activeMin: 10, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'plateHummus', 'finish', 'serve', 'store'],
     heroes: ['hummus'],
     kits: ['lemon_oregano', 'yogurt_garlic', 'ginger_soy', 'lime_chili', 'avocado_lime', 'mayo_herb', 'creamy_scallion', 'scallion_ginger', 'salsa_avocado', 'garlic_herb_oil', 'paprika_breakfast'],
@@ -1409,7 +1409,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Set the bowl in the middle of the table with pita, toast, or extra vegetables on the side and let everyone dip. Serve right away so the vegetables stay crisp.',
   },
   {
-    key: 'snack_plate', picture: 'snack_bites', mealTypes: ['lunch', 'snack'], appliances: [], skill: 1, activeMin: 8, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
+    key: 'snack_plate', picture: 'snack_plate', mealTypes: ['lunch', 'snack'], appliances: [], skill: 1, activeMin: 8, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'snackPlate', 'finish', 'serve', 'store'],
     heroes: ['cheddar_cheese', 'hummus', 'peanut_butter', 'greek_yogurt', 'cottage_cheese', 'ricotta'],
     kits: ['cinnamon_spiced', 'pb_swirl', 'honey_drizzle', 'greek_yogurt_swirl', 'ricotta_honey', 'lemon_oregano', 'yogurt_garlic', 'mayo_herb', 'hummus_lemon', 'salsa_avocado', 'avocado_lime', 'lime_chili', 'ginger_soy', 'scallion_ginger', 'creamy_scallion'],
@@ -1435,7 +1435,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Set the board in the middle of the table with the dip in the center and let everyone build their own bites. Add a handful of crackers or a few slices of toast to round it out, and serve right away so the vegetables stay crisp.',
   },
   {
-    key: 'toast_plate', picture: 'toast', mealTypes: ['breakfast', 'lunch'], appliances: ['toaster_oven'], skill: 1, activeMin: 10, extraMin: 0, leftoverFriendly: false, strictVariety: true,
+    key: 'toast_plate', picture: 'toast_plate', mealTypes: ['breakfast', 'lunch'], appliances: ['toaster_oven'], skill: 1, activeMin: 10, extraMin: 0, leftoverFriendly: false, strictVariety: true,
     phases: ['prep', 'kitPrep', 'toastBread', 'assembleToast', 'finish', 'serve', 'store'],
     heroes: ['avocado', 'peanut_butter', 'hummus', 'ricotta', 'cottage_cheese', 'cheddar_cheese', 'greek_yogurt'],
     kits: ['cinnamon_spiced', 'pb_swirl', 'honey_drizzle', 'honey_butter', 'butter_cinnamon', 'greek_yogurt_swirl', 'ricotta_honey', 'lemon_oregano', 'yogurt_garlic', 'ginger_soy', 'lime_chili', 'avocado_lime', 'hummus_lemon', 'mayo_herb', 'creamy_scallion', 'scallion_ginger', 'garlic_herb_oil', 'paprika_breakfast', 'cheddar_scallion', 'salsa_avocado', 'cream_cheese_scallion'],
@@ -1451,7 +1451,7 @@ export const FORMATS: FormatDef[] = [
     },
   },
     {
-    key: 'stovetop_oatmeal', picture: 'oatmeal', mealTypes: ['breakfast'], appliances: ['stove'], skill: 1, activeMin: 12, extraMin: 0, leftoverFriendly: true, strictVariety: true,
+    key: 'stovetop_oatmeal', picture: 'stovetop_oatmeal', mealTypes: ['breakfast'], appliances: ['stove'], skill: 1, activeMin: 12, extraMin: 0, leftoverFriendly: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'simmerOats', 'finish', 'serve', 'store'],
     heroes: ['oats'], kits: SWEET, sideRole: 'veg', sides: FRUIT, vessel: 'saucepan',
     name: (n) => `${n.adj} Oatmeal with ${n.side}`,
@@ -1459,7 +1459,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Pour the oatmeal into warm bowls and add a little more {side} on top. Serve right away, while it is creamy and steaming.',
   },
   {
-    key: 'microwave_oatmeal', picture: 'oatmeal', mealTypes: ['breakfast'], appliances: ['microwave'], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: true, strictVariety: true,
+    key: 'microwave_oatmeal', picture: 'microwave_oatmeal', mealTypes: ['breakfast'], appliances: ['microwave'], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'microOats', 'finish', 'serve', 'store'],
     heroes: ['oats'], kits: SWEET, sideRole: 'veg', sides: FRUIT,
     name: (n) => `${n.adj} Microwave Oatmeal with ${n.side}`,
@@ -1467,7 +1467,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Stir the oatmeal, spoon it into bowls, and add a splash of water or milk if it is thicker than you like. Serve right away, while it is warm and creamy.',
   },
   {
-    key: 'overnight_oats', picture: 'oatmeal', mealTypes: ['breakfast'], appliances: [], skill: 1, activeMin: 8, extraMin: 0, leftoverFriendly: true, noCook: true, strictVariety: true,
+    key: 'overnight_oats', picture: 'overnight_oats', mealTypes: ['breakfast'], appliances: [], skill: 1, activeMin: 8, extraMin: 0, leftoverFriendly: true, noCook: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'overnightSoak', 'finish', 'serve', 'store'],
     heroes: ['oats'], kits: ['cinnamon_spiced', 'pb_swirl', 'honey_drizzle', 'greek_yogurt_swirl', 'ricotta_honey'], sideRole: 'veg', sides: FRUIT,
     name: (n) => `${n.adj} Overnight Oats with ${n.side}`,
@@ -1475,7 +1475,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Stir the oats, add the reserved {side} on top, and eat straight from the jar or spoon it into a bowl. It is best cold, straight from the fridge.',
   },
   {
-    key: 'baked_oatmeal', picture: 'oatmeal', mealTypes: ['breakfast'], appliances: ['oven'], skill: 1, activeMin: 12, extraMin: 30, leftoverFriendly: true, strictVariety: true,
+    key: 'baked_oatmeal', picture: 'baked_oatmeal', mealTypes: ['breakfast'], appliances: ['oven'], skill: 1, activeMin: 12, extraMin: 30, leftoverFriendly: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'preheatOven', 'bakeOats', 'rest', 'finish', 'serve', 'store'],
     heroes: ['oats'], kits: SWEET, sideRole: 'veg', sides: FRUIT, temp: 375, baseServings: 4, vessel: 'baking dish',
     name: (n) => `${n.adj} Baked Oatmeal with ${n.side}`,
@@ -1483,7 +1483,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Cut the baked oatmeal into squares and serve them warm, with a little extra {side} and a drizzle of honey or a spoonful of yogurt on top if you like.',
   },
   {
-    key: 'yogurt_parfait', picture: 'yogurt', mealTypes: ['breakfast'], appliances: [], skill: 1, activeMin: 8, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
+    key: 'yogurt_parfait', picture: 'yogurt_parfait', mealTypes: ['breakfast'], appliances: [], skill: 1, activeMin: 8, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'layerYogurt', 'finish', 'serve', 'store'],
     heroes: ['greek_yogurt'], kits: ['cinnamon_spiced', 'pb_swirl', 'honey_drizzle', 'ricotta_honey'], sideRole: 'veg', sides: FRUIT,
     name: (n) => `${n.adj} Yogurt Parfait with ${n.side}`,
@@ -1491,7 +1491,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Serve the parfaits right away, or cover and refrigerate for up to 2 days. Add a little extra {side} on top just before eating so it looks as fresh as it tastes.',
   },
   {
-    key: 'yogurt_bowl', picture: 'yogurt', mealTypes: ['breakfast', 'snack'], appliances: [], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
+    key: 'yogurt_bowl', picture: 'yogurt_bowl', mealTypes: ['breakfast', 'snack'], appliances: [], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'mixBowl', 'finish', 'serve', 'store'],
     heroes: ['greek_yogurt'], kits: ['cinnamon_spiced', 'pb_swirl', 'honey_drizzle', 'ricotta_honey'], sideRole: 'veg', sides: FRUIT,
     name: (n) => `${n.adj} ${n.hero} Bowl with ${n.side}`,
@@ -1499,7 +1499,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Spoon the yogurt into bowls, add the {side}, and serve right away while everything is cool and fresh. It is best eaten the day it is made.',
   },
   {
-    key: 'cottage_bowl', picture: 'yogurt', mealTypes: ['breakfast', 'snack'], appliances: [], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
+    key: 'cottage_bowl', picture: 'cottage_bowl', mealTypes: ['breakfast', 'snack'], appliances: [], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'mixBowl', 'finish', 'serve', 'store'],
     heroes: ['cottage_cheese', 'ricotta'], kits: ['cinnamon_spiced', 'pb_swirl', 'honey_drizzle', 'ricotta_honey'], sideRole: 'veg', sides: FRUIT,
     name: (n) => `${n.adj} ${n.hero} Bowl with ${n.side}`,
@@ -1507,7 +1507,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Spoon the bowl together, add the {side} on top, and serve right away. It is best eaten the day it is made.',
   },
   {
-    key: 'fruit_bowl', picture: 'yogurt', mealTypes: ['breakfast', 'snack'], appliances: [], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
+    key: 'fruit_bowl', picture: 'fruit_bowl', mealTypes: ['breakfast', 'snack'], appliances: [], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'mixBowl', 'finish', 'serve', 'store'],
     heroes: ['greek_yogurt', 'cottage_cheese', 'ricotta'], kits: ['cinnamon_spiced', 'pb_swirl', 'honey_drizzle', 'greek_yogurt_swirl', 'ricotta_honey'], sideRole: 'veg', sides: FRUIT,
     name: (n) => `${n.adj} Fruit Bowl with ${n.hero}`,
@@ -1515,7 +1515,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Spoon into bowls and serve right away, while the fruit is fresh and firm. Add a little extra {hero} on top for anyone who wants it richer.',
   },
   {
-    key: 'breakfast_smoothie', picture: 'smoothie', mealTypes: ['breakfast', 'snack'], appliances: ['blender'], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: false, strictVariety: true,
+    key: 'breakfast_smoothie', picture: 'breakfast_smoothie', mealTypes: ['breakfast', 'snack'], appliances: ['blender'], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: false, strictVariety: true,
     phases: ['prep', 'kitPrep', 'blend', 'finish', 'serve', 'store'],
     heroes: ['greek_yogurt', 'peanut_butter'], kits: ['cinnamon_spiced', 'pb_swirl', 'honey_drizzle', 'greek_yogurt_swirl'], sideRole: 'veg', sides: FRUIT, liquid: ['milk', 0.75],
     name: (n) => `${n.adj} ${n.hero} Smoothie with ${n.side}`,
@@ -1531,7 +1531,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Slide the eggs onto warm plates and add a few grinds of black pepper. Serve right away, while they are still soft and creamy, with toast on the side.',
   },
   {
-    key: 'omelet', picture: 'eggs', mealTypes: ['breakfast', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 15, extraMin: 0, leftoverFriendly: false,
+    key: 'omelet', picture: 'omelet', mealTypes: ['breakfast', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 15, extraMin: 0, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'butterPan', 'addVeg', 'pourEggsOmelet', 'finish', 'serve', 'store'],
     heroes: ['eggs'], kits: ['cheddar_scallion', 'salsa_avocado', 'salsa_cheddar', 'avocado_lime', 'smoky_cheddar', 'creamy_cheddar', 'tomato_cream', 'garlic_herb_oil', 'med_tomato', 'taco_lime', 'ricotta_herb', 'garlic_tomato', 'roasted_paprika', 'honey_butter_herb', 'lemon_oregano', 'chili_tomato'],
     sideRole: 'veg', sides: ['spinach', 'tomatoes', 'mushrooms', 'bell_pepper', 'zucchini', 'broccoli', 'asparagus', 'corn'], fixed: [['butter', 1]], vessel: 'skillet',
@@ -1540,7 +1540,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Slide the omelet onto a warm plate and serve right away, while the center is still soft. Add a slice of toast on the side to make it a full meal.',
   },
   {
-    key: 'frittata', picture: 'eggs', mealTypes: ['breakfast', 'lunch'], appliances: ['stove', 'oven'], skill: 2, activeMin: 15, extraMin: 18, leftoverFriendly: true,
+    key: 'frittata', picture: 'frittata', mealTypes: ['breakfast', 'lunch'], appliances: ['stove', 'oven'], skill: 2, activeMin: 15, extraMin: 18, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'preheatOven', 'butterPan', 'addVeg', 'frittataBake', 'rest', 'finish', 'serve', 'store'],
     heroes: ['eggs'], kits: MORNING_SAVORY, sideRole: 'veg', sides: ['spinach', 'tomatoes', 'mushrooms', 'bell_pepper', 'zucchini', 'broccoli', 'asparagus', 'corn', 'potatoes', 'sweet_potatoes'],
     fixed: [['butter', 1]], temp: 400, bakeMin: 18, vessel: 'skillet',
@@ -1549,7 +1549,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Loosen the frittata from the pan with a spatula and slide it onto a cutting board. Cut it into wedges and serve warm or at room temperature, with a green salad alongside if you like.',
   },
   {
-    key: 'microwave_eggs', picture: 'eggs', mealTypes: ['breakfast', 'lunch'], appliances: ['microwave'], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: false,
+    key: 'microwave_eggs', picture: 'microwave_eggs', mealTypes: ['breakfast', 'lunch'], appliances: ['microwave'], skill: 1, activeMin: 6, extraMin: 0, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'microwaveEggs', 'finish', 'serve', 'store'],
     heroes: ['eggs'], kits: ['cheddar_scallion', 'salsa_avocado', 'garlic_herb_oil', 'paprika_breakfast', 'salsa_cheddar', 'avocado_lime', 'creamy_cheddar', 'taco_lime', 'lemon_oregano', 'roasted_paprika', 'med_tomato', 'yogurt_garlic'],
     sideRole: 'veg', sides: ['spinach', 'tomatoes', 'mushrooms', 'bell_pepper', 'zucchini', 'broccoli', 'asparagus', 'corn', 'frozen_peas_carrots'],
@@ -1558,7 +1558,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Slide the eggs onto a plate or eat straight from the bowl, adding the topping just before serving. They are best eaten right away, while still soft and warm.',
   },
   {
-    key: 'breakfast_hash', picture: 'hash', mealTypes: ['breakfast', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 30, extraMin: 0, leftoverFriendly: true,
+    key: 'breakfast_hash', picture: 'breakfast_hash', mealTypes: ['breakfast', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 30, extraMin: 0, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'finish', 'serve', 'store'],
     heroes: ['potatoes', 'sweet_potatoes', 'mushrooms', 'tofu', 'chickpeas', 'black_beans'], kits: MORNING_SAVORY,
     sideRole: 'veg', sides: ['bell_pepper', 'spinach', 'tomatoes', 'zucchini', 'broccoli', 'corn', 'frozen_peas_carrots'], vessel: 'skillet',
@@ -1567,7 +1567,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Pile the hash onto plates and add a drizzle of hot sauce or a spoonful of yogurt on the side if you like. Serve right away, while the edges are crisp.',
   },
   {
-    key: 'hash_eggs', picture: 'hash', mealTypes: ['breakfast', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 32, extraMin: 0, leftoverFriendly: false,
+    key: 'hash_eggs', picture: 'hash_eggs', mealTypes: ['breakfast', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 32, extraMin: 0, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'fryEggs', 'finish', 'serve', 'store'],
     heroes: ['potatoes', 'sweet_potatoes', 'mushrooms', 'black_beans', 'chickpeas'], kits: MORNING_SAVORY, sideRole: 'veg', sides: ['bell_pepper', 'spinach', 'tomatoes', 'zucchini', 'broccoli', 'corn'],
     fixed: [['eggs', 4]], vessel: 'skillet',
@@ -1585,7 +1585,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Serve each burrito right away, or wrap it tightly in foil for later. Add salsa, hot sauce, or a spoonful of yogurt at the table.',
   },
   {
-    key: 'breakfast_sandwich', picture: 'sandwich', mealTypes: ['breakfast', 'lunch'], appliances: ['toaster_oven'], skill: 1, activeMin: 12, extraMin: 0, leftoverFriendly: false, strictVariety: true,
+    key: 'breakfast_sandwich', picture: 'breakfast_sandwich', mealTypes: ['breakfast', 'lunch'], appliances: ['toaster_oven'], skill: 1, activeMin: 12, extraMin: 0, leftoverFriendly: false, strictVariety: true,
     phases: ['prep', 'kitPrep', 'toastBread', 'assembleSandwich', 'finish', 'serve', 'store'],
     heroes: ['turkey_deli', 'cheddar_cheese', 'avocado', 'hummus'], kits: ['mayo_herb', 'cream_cheese_scallion', 'avocado_lime', 'hummus_lemon', 'salsa_avocado', 'ricotta_herb', 'lemon_oregano', 'creamy_scallion', 'garlic_herb_oil', 'yogurt_garlic'],
     sideRole: 'base', bases: ['bread', 'buns'], vegs: ['spinach', 'tomatoes', 'avocado'],
@@ -1594,7 +1594,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Cut the sandwich in half and serve right away, while the bread is warm and crisp. Wrap it in parchment for a breakfast on the go.',
   },
   {
-    key: 'rice_porridge', picture: 'oatmeal', mealTypes: ['breakfast'], appliances: ['stove'], skill: 1, activeMin: 10, extraMin: 25, leftoverFriendly: true, strictVariety: true,
+    key: 'rice_porridge', picture: 'rice_porridge', mealTypes: ['breakfast'], appliances: ['stove'], skill: 1, activeMin: 10, extraMin: 25, leftoverFriendly: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'simmerPorridge', 'finish', 'serve', 'store'],
     heroes: ['rice'], kits: SWEET, sideRole: 'veg', sides: FRUIT, vessel: 'saucepan',
     name: (n) => `${n.adj} Rice Porridge with ${n.side}`,
@@ -1602,7 +1602,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Spoon the porridge into bowls and add the {side} on top. Serve warm, with an extra drizzle of honey or a pinch of cinnamon if you like.',
   },
   {
-    key: 'baked_eggs', picture: 'eggs', mealTypes: ['breakfast', 'lunch', 'dinner'], appliances: ['stove', 'oven'], skill: 2, activeMin: 22, extraMin: 14, leftoverFriendly: false,
+    key: 'baked_eggs', picture: 'baked_eggs', mealTypes: ['breakfast', 'lunch', 'dinner'], appliances: ['stove', 'oven'], skill: 2, activeMin: 22, extraMin: 14, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'preheatOven', 'aromatics', 'addVeg', 'kitAdd', 'bakedEggs', 'finish', 'serve', 'store'],
     heroes: ['eggs'], kits: ['taco_lime', 'chili_tomato', 'spiced_tomato', 'salsa_cheddar', 'roasted_paprika', 'med_tomato', 'garlic_tomato', 'smoky_cheddar', 'curry_paprika', 'red_coconut', 'tomato_cream', 'marinara_mozzarella'],
     sideRole: 'veg', sides: ['spinach', 'bell_pepper', 'tomatoes', 'mushrooms', 'zucchini'], fixed: [['olive_oil', 1]], temp: 400, vessel: 'skillet',
@@ -1611,7 +1611,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Set the skillet in the middle of the table and let everyone help themselves, spooning the eggs and sauce over toast or onto plates. Serve right away, while the yolks are still soft.',
   },
   {
-    key: 'energy_bites', picture: 'snack_bites', mealTypes: ['snack'], appliances: [], skill: 1, activeMin: 12, extraMin: 0, leftoverFriendly: true, noCook: true, strictVariety: true,
+    key: 'energy_bites', picture: 'energy_bites', mealTypes: ['snack'], appliances: [], skill: 1, activeMin: 12, extraMin: 0, leftoverFriendly: true, noCook: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'mixBites', 'finish', 'serve', 'store'],
     heroes: ['oats'], kits: ['pb_swirl', 'honey_drizzle', 'cinnamon_spiced', 'ricotta_honey'], sideRole: 'veg', sides: ['bananas', 'apples'],
     name: (n) => `${n.adj} No-Bake Energy Bites with ${n.side}`,
@@ -1619,7 +1619,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Keep the bites in a covered container in the fridge and grab one or two whenever you need a boost. They are best cold and firm.',
   },
   {
-    key: 'breakfast_sheet_pan', picture: 'hash', mealTypes: ['breakfast', 'lunch'], appliances: ['oven'], skill: 1, activeMin: 12, extraMin: 25, leftoverFriendly: true,
+    key: 'breakfast_sheet_pan', picture: 'breakfast_sheet_pan', mealTypes: ['breakfast', 'lunch'], appliances: ['oven'], skill: 1, activeMin: 12, extraMin: 25, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'preheatOven', 'lineSheetPan', 'tossHero', 'spreadPan', 'bake', 'finish', 'serve', 'store'],
     heroes: ['potatoes', 'sweet_potatoes', 'mushrooms', 'tofu', 'chickpeas', 'black_beans'],
     kits: ['cajun_spice', 'bbq_spice', 'lemon_butter', 'chili_garlic', 'taco_lime', 'salsa_cheddar', 'chili_tomato', 'lemon_oregano', 'roasted_paprika', 'med_tomato', 'garlic_tomato', 'honey_butter_herb', 'tomato_cream', 'ginger_soy', 'scallion_ginger', 'honey_soy', 'spiced_tomato', 'curry_paprika', 'savory_gravy', 'creamy_cheddar', 'spinach_ricotta'],
@@ -1637,7 +1637,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Stack the pancakes on warm plates and add a little extra {side} on top. Serve right away with butter and syrup, or roll them up for a breakfast on the go.',
   },
   {
-    key: 'french_toast', picture: 'toast', mealTypes: ['breakfast'], appliances: ['stove'], skill: 2, activeMin: 22, extraMin: 0, leftoverFriendly: true, strictVariety: true,
+    key: 'french_toast', picture: 'french_toast', mealTypes: ['breakfast'], appliances: ['stove'], skill: 2, activeMin: 22, extraMin: 0, leftoverFriendly: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'soakBread', 'griddle', 'finish', 'serve', 'store'],
     heroes: ['bread'], kits: SWEET, sideRole: 'veg', sides: FRUIT, fixed: [['eggs', 2], ['butter', 1]], liquid: ['milk', 0.5], vessel: 'griddle',
     name: (n) => `${n.adj} French Toast with ${n.side}`,

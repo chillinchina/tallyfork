@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Clock, Heart, Search, Tag, X } from 'lucide-react';
 import type { MealType, PlanEvaluation, Recipe, Settings } from '../../shared/types';
-import { MEAL_TYPE_LABELS, MEAL_TYPE_ORDER } from '../../shared/types';
+import { MEAL_TYPE_LABELS, MEAL_TYPE_ORDER, RECIPE_PICTURES } from '../../shared/types';
 import { CLASSIC_RECIPES_COUNT, GENERATED_RECIPES_COUNT, RECIPES, RECIPE_BY_ID } from '../../shared/recipes';
 import { recipeAllowed } from '../../shared/planner';
 import { formatMinutes, money, pluralize, skillLabel } from '../lib/format';
@@ -343,7 +343,8 @@ export function RecipesTab({
       <p className="footnote">
         Cost per serving uses the current public prices and labelled estimates from your plan. The grocery
         list prices full packages separately. Recipes that are not in the plan show a stand-alone estimate.
-        Photos show the dish style (25 original photos), so a recipe with a new flavor twist can share a photo.
+        Every dish style has its own dedicated original photo, and {RECIPE_PICTURES.length} photos cover the
+        recipe box, so each recipe shows a photo that matches its dish.
       </p>
     </div>
   );

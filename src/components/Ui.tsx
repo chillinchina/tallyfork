@@ -434,7 +434,7 @@ export function BackButton({ onClick, children = 'Back' }: { onClick: () => void
 }
 
 // ---------------------------------------------------------------------------
-// Recipe photo (one original photo per dish style, 25 in all)
+// Recipe photo (one original photo per dish style)
 // ---------------------------------------------------------------------------
 
 export function recipePhotoUrl(picture: Recipe['picture']): string {

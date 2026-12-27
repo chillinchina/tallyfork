@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -83,6 +83,40 @@ test('every recipe has a dish-style photo and every photo file exists', () => {
   const orphanPhotos = files.filter((name) => name.endsWith('.jpg') && !RECIPE_PICTURES.includes(name.replace(/\.jpg$/, '') as never));
   assert.deepEqual(orphanPhotos, []);
   assert.ok(files.includes('CREDITS.txt'), 'photo credits file is present');
+});
+
+test('every generated dish style has its own dedicated photo', () => {
+  const pictureKeys = FORMATS.map((format) => format.picture);
+  assert.equal(new Set(pictureKeys).size, FORMATS.length, 'no two dish styles share a photo');
+  const formatByKey = new Map(FORMATS.map((format) => [format.key, format]));
+  for (const format of FORMATS) {
+    assert.equal(format.picture, format.key, `${format.key} uses the photo named for its dish style`);
+    assert.ok((RECIPE_PICTURES as readonly string[]).includes(format.picture), `${format.key} uses a listed photo key`);
+    assert.ok(existsSync(path.join(PHOTO_DIR, `${format.picture}.jpg`)), `public/recipes/${format.picture}.jpg exists for ${format.key}`);
+  }
+  // Extra photos (not used by a dish style) belong to hand-written classics.
+  const classicPictures = new Set(RECIPES.slice(0, CLASSIC_RECIPES_COUNT).map((recipe) => recipe.picture as string));
+  const stylePictures = new Set(pictureKeys as string[]);
+  const extraPictures = (RECIPE_PICTURES as readonly string[]).filter((key) => !stylePictures.has(key));
+  assert.ok(extraPictures.length > 0, 'classic-only photos are listed');
+  for (const key of extraPictures) {
+    assert.ok(classicPictures.has(key), `${key} is used by a hand-written classic`);
+  }
+  // CREDITS.txt lists every photo.
+  const credits = readFileSync(path.join(PHOTO_DIR, 'CREDITS.txt'), 'utf8');
+  for (const key of RECIPE_PICTURES) {
+    assert.ok(new RegExp(`(^|[^a-z_])${key}([^a-z_]|$)`).test(credits), `CREDITS.txt lists ${key}`);
+  }
+  // Each generated recipe shows the photo of its own dish style.
+  for (const recipe of GENERATED_RECIPES) {
+    const format = formatByKey.get(recipe.generated?.format ?? '');
+    assert.ok(format, `${recipe.id} has a known dish style`);
+    assert.equal(recipe.picture, format?.picture, `${recipe.id} uses the photo of its dish style`);
+  }
+  // Every classic also uses a listed photo.
+  for (const recipe of RECIPES.slice(0, CLASSIC_RECIPES_COUNT)) {
+    assert.ok((RECIPE_PICTURES as readonly string[]).includes(recipe.picture as string), `${recipe.id} has a listed photo key`);
+  }
 });
 
 test('generated recipes have long instructions, real catalog ingredients, and full metadata', () => {

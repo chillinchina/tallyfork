@@ -1,13 +1,29 @@
-Tallyfork dish-style photos (public/recipes/*.jpg)
-==================================================
+Tallyfork dish photos (public/recipes/*.jpg)
+============================================
 
-29 photos illustrate the 29 dish styles used by the recipe box.
+77 photos illustrate the recipes in the recipe box.
 
-All 29 were generated for Tallyfork with an AI image generator, one per dish style:
+All 77 were generated for Tallyfork with an AI image generator. 63 are one
+dedicated photo per dish style used by the recipe generator (each photo is named
+for its dish style), so no two dish styles share an image. 14 more cover
+hand-written classics that need their own dish (air_fryer_salmon, air_fryer_shrimp, apple_pb, chicken_fajitas, cottage_toast, crispy_chickpeas, egg_melt, fish_chips, lemon_chicken_sheet_pan, nachos, savory_porridge, tuna_bean_salad, veggie_fajitas, white_bean_salad).
 
-  air_fryer, baked_potato, bowl, breakfast_burrito, casserole, chili, curry,
-  dinner_board, eggs, fried_rice, hash, hummus, oatmeal, pancakes, pasta,
-  quesadilla, salad, sandwich, sheet_pan, skillet, smoothie, snack_bites, soup,
-  stew, stir_fry, tacos, toast, wrap, yogurt
+  air_fryer, air_fryer_salmon, air_fryer_shrimp, apple_pb, baked_eggs
+  baked_oatmeal, baked_potato, breakfast_burrito, breakfast_hash
+  breakfast_sandwich, breakfast_sheet_pan, breakfast_smoothie, burrito_bowl
+  casserole, chicken_fajitas, chili, cottage_bowl, cottage_toast
+  crispy_chickpeas, curry, dinner_board, egg_melt, eggs, energy_bites
+  fish_chips, foil_pack, french_toast, fried_rice, frittata, fruit_bowl
+  grain_bowl, grain_salad, green_salad, hash_eggs, hummus_plate
+  lemon_chicken_sheet_pan, meatballs, microwave, microwave_eggs
+  microwave_oatmeal, nachos, noodle_soup, omelet, overnight_oats, pancakes
+  pasta_bake, pasta_salad, pasta_toss, pilaf, pressure_cooker, quesadilla
+  rice_cooker, rice_porridge, risotto, sandwich, savory_porridge, sheet_pan
+  skewers, skillet, skillet_pasta, slow_cooker, snack_plate, soup, stew
+  stir_fry, stovetop_oatmeal, stuffed_pepper, tacos, toast_plate
+  tortilla_pizza, tuna_bean_salad, veggie_fajitas, warm_salad
+  white_bean_salad, wrap, yogurt_bowl, yogurt_parfait
 
-Each photo is 640 x 440 pixels. Recipes that share a dish style share its photo.
+Each photo is 640 x 440 pixels. A generated recipe shows the photo of its own
+dish style; hand-written classics use the closest matching photo or an extra
+photo made for them.

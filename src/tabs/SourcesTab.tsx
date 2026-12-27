@@ -1,5 +1,6 @@
 import { Check, Database, ExternalLink, Info, MapPin, ShieldCheck, Sparkles, X } from 'lucide-react';
 import type { SourcesStatus, StoreInfo } from '../../shared/types';
+import { RECIPE_PICTURES } from '../../shared/types';
 import { STORES } from '../../shared/stores';
 import { INGREDIENTS } from '../../shared/catalog';
 import { RECIPES } from '../../shared/recipes';
@@ -104,8 +105,9 @@ export function SourcesTab({
             written by Tallyfork&apos;s own recipe generator from the catalog (dish style, main ingredient, flavor kit,
             vegetables, and a full method). None are copied from Allrecipes, Land of 10,000 Recipes, or any other site;
             those sites were used only as a guide to which dish styles people cook. Every generated recipe has a unique
-            name, its own ingredient combination, and long step-by-step instructions. Photos: 29 original dish-style
-            images made for Tallyfork (AI-generated, one per dish style; see public/recipes/CREDITS.txt).
+            name, its own ingredient combination, and long step-by-step instructions. Photos: {RECIPE_PICTURES.length} original
+            photos made for Tallyfork (AI-generated: one dedicated photo for every dish style, plus extra photos for
+            hand-written classics that need their own dish; see public/recipes/CREDITS.txt).
           </p>
         </article>
 
