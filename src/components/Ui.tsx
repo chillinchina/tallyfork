@@ -459,7 +459,7 @@ export function RecipePhoto({
       ) : (
         <img
           src={recipePhotoUrl(recipe.picture)}
-          alt=""
+          alt={size === 'hero' ? recipe.name : ''}
           loading={size === 'hero' ? 'eager' : 'lazy'}
           decoding="async"
           onError={() => setFailed(true)}

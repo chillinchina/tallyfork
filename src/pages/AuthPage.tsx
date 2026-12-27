@@ -13,6 +13,9 @@ import {
   User,
 } from 'lucide-react';
 import { listAccounts, signIn, signUp, type AccountRecord } from '../lib/account';
+import { RECIPES } from '../../shared/recipes';
+import { INGREDIENTS } from '../../shared/catalog';
+import { STORES } from '../../shared/stores';
 import { Logo, Spinner, cx } from '../components/Ui';
 
 type Mode = 'signup' | 'signin';
@@ -26,14 +29,16 @@ function initialMode(): Mode {
   }
 }
 
+const RECIPE_TOTAL = RECIPES.length.toLocaleString('en-US');
+
 const PERKS = [
   'A 7-day meal plan built around your budget, kitchen, and food rules',
   'A priced grocery list with real public prices and marked estimates',
-  '10,053 original recipes with photos, long step-by-step instructions, and timers',
+  `${RECIPE_TOTAL} original recipes with photos, long step-by-step instructions, and timers`,
   'A plan you can share as a public link, no sign-in needed to view it',
 ];
 
-export function AuthPage({ onAuthenticated }: { onAuthenticated: (account: AccountRecord, isNew: boolean) => void }) {
+export function AuthPage({ onAuthenticated }: { onAuthenticated: (account: AccountRecord) => void }) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -56,10 +61,10 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (account: Accou
     try {
       if (mode === 'signup') {
         const account = await signUp({ name, email, password });
-        onAuthenticated(account, true);
+        onAuthenticated(account);
       } else {
         const account = await signIn(email, password);
-        onAuthenticated(account, false);
+        onAuthenticated(account);
       }
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Something went wrong. Try again.');
@@ -234,7 +239,7 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (account: Accou
             )}
           </p>
           <p className="auth-foot-mini">
-            <BookOpen size={13} aria-hidden="true" /> 10,053 recipes · 91 tracked ingredients · 31 stores
+            <BookOpen size={13} aria-hidden="true" /> {RECIPE_TOTAL} recipes · {INGREDIENTS.length} tracked ingredients · {STORES.length} stores
           </p>
         </section>
       </div>

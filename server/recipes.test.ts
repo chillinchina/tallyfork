@@ -13,7 +13,7 @@ import {
 import { FORMATS, GENERATED_QUOTAS, GENERATED_RECIPES } from '../shared/recipeGenerator';
 import { ALLERGENS, APPLIANCES, RECIPE_PICTURES } from '../shared/types';
 import { INGREDIENT_BY_ID } from '../shared/catalog';
-import { DEFAULT_SETTINGS, recipeAllowed } from '../shared/planner';
+import { DEFAULT_SETTINGS, DEFAULT_STORES, generatePlan, recipeAllowed } from '../shared/planner';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PHOTO_DIR = path.resolve(HERE, '..', 'public', 'recipes');
@@ -73,7 +73,7 @@ test('every recipe has a dish-style photo and every photo file exists', () => {
     assert.ok((RECIPE_PICTURES as readonly string[]).includes(recipe.picture as string), `${recipe.id} has a known picture key`);
     used.add(recipe.picture as string);
   }
-  assert.equal(used.size, RECIPE_PICTURES.length, 'all 25 dish styles are used');
+  assert.equal(used.size, RECIPE_PICTURES.length, 'all dish styles are used');
   for (const key of RECIPE_PICTURES) {
     const file = path.join(PHOTO_DIR, `${key}.jpg`);
     assert.ok(existsSync(file), `public/recipes/${key}.jpg should exist`);
@@ -198,5 +198,32 @@ test('generated recipes honor hard filters like appliances, diet, and allergies'
   assert.ok(peanutRecipes.length > 100, 'peanut butter recipes exist in the box');
   for (const recipe of peanutRecipes) {
     assert.equal(recipeAllowed(recipe, peanutFree), false, `${recipe.id} must be blocked for a peanut allergy`);
+  }
+});
+
+test('a kitchen with no appliances still gets a varied week of no-cook dinners', () => {
+  const noAppliance = {
+    ...DEFAULT_SETTINGS,
+    appliances: [],
+    mealsPerDay: 1,
+    days: 7,
+    skill: 3 as const,
+    maxTime: 0,
+    atHome: [],
+  };
+  const noCookDinners = RECIPES.filter((recipe) => recipe.mealType === 'dinner' && recipeAllowed(recipe, noAppliance));
+  assert.ok(noCookDinners.length >= 15, `expected plenty of no-cook dinners (got ${noCookDinners.length})`);
+  assert.ok(noCookDinners.every((recipe) => recipe.appliances.length === 0));
+
+  const plan = generatePlan(noAppliance, DEFAULT_STORES, 20261227, new Date('2026-12-27T12:00:00Z'));
+  const dinnerIds = plan.slots
+    .filter((slot) => slot.kind === 'cook' && slot.mealType === 'dinner' && slot.recipeId)
+    .map((slot) => slot.recipeId as string);
+  assert.equal(dinnerIds.length, 7, 'the no-appliance week has a dinner every night');
+  const distinct = new Set(dinnerIds);
+  assert.ok(distinct.size >= 5, `no-appliance week should rotate its dinners (got ${distinct.size} distinct)`);
+  for (const id of distinct) {
+    assert.ok(RECIPE_BY_ID[id], `${id} is a real recipe`);
+    assert.equal(RECIPE_BY_ID[id].appliances.length, 0, `${id} should need no appliances`);
   }
 });

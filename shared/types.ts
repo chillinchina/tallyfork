@@ -285,6 +285,10 @@ export const RECIPE_PICTURES = [
   'baked_potato',
   'chili',
   'snack_bites',
+  'quesadilla',
+  'breakfast_burrito',
+  'wrap',
+  'dinner_board',
 ] as const;
 export type RecipePicture = (typeof RECIPE_PICTURES)[number];
 

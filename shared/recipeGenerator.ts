@@ -610,7 +610,9 @@ addWriters({
   finish: (c) => {
     if (c.format.key === 'baked_potato') return one(`${c.kit.add} ${c.kit.finish}`);
     const assembled = ['assembleTacos', 'assembleWrap', 'assembleSandwich', 'assembleToast', 'layerYogurt', 'plateHummus', 'snackPlate'].some((k) => c.format.phases.includes(k as PhaseKey));
-    const text = assembled ? c.kit.finish.replace(/^Take the (pan|pot) off the heat, /, '') : c.kit.finish;
+    let text = assembled ? c.kit.finish.replace(/^Take the (pan|pot) off the heat, /, '') : c.kit.finish;
+    // Cold dishes never touch a burner, so drop any leftover heat instruction.
+    if (c.format.noCook) text = text.replace(/^(Turn off the heat|Take the (pan|pot) off the heat|Remove from the heat),\s*/i, '');
     return one(text.charAt(0).toUpperCase() + text.slice(1));
   },
 
@@ -727,17 +729,18 @@ addWriters({
   },
 
   assembleSandwich: (c) => {
-    const breadWord = c.base ? c.base.label.toLowerCase() : 'bread';
-    const spread = c.kit.sweet ? c.kit.add : `Spread a generous spoonful of the dressing mixture over each slice, right to the edges.`;
+    const isBread = !c.base || c.base.id === 'bread';
+    const breadWord = isBread ? 'bread slices' : c.base ? c.base.label.toLowerCase() : 'bread';
+    const spread = c.kit.sweet ? c.kit.add : `Spread a generous spoonful of the dressing mixture over each ${isBread ? 'slice' : 'bun half'}, right to the edges.`;
     return one(
-      `Lay the ${breadWord} out on the cutting board. ${spread} Pile the ${heroShort(c)} on half of the slices in an even layer, top with the ${c.veg ? vegLower(c) : 'vegetables'}, and season with a pinch of salt and a few grinds of black pepper. Close each sandwich and press gently with the palm of your hand so it holds together. If the bread is very soft, wrap the sandwich tightly in parchment or foil for 5 minutes before cutting; it will hold its shape much better. Cut in half on a diagonal so the layers show.`,
+      `Lay the ${breadWord} out on the cutting board. ${spread} Pile the ${heroShort(c)} on half of the ${isBread ? 'slices' : 'bun halves'} in an even layer, top with the ${c.veg ? vegLower(c) : 'vegetables'}, and season with a pinch of salt and a few grinds of black pepper. Close each sandwich and press gently with the palm of your hand so it holds together. If the bread is very soft, wrap the sandwich tightly in parchment or foil for 5 minutes before cutting; it will hold its shape much better. Cut in half on a diagonal so the layers show.`,
     );
   },
 
   assembleWrap: (c) => {
     const tortilla = c.base ? c.base.label.toLowerCase() : 'tortillas';
     return one(
-      `If the ${tortilla} are stiff, warm them in a dry skillet for 20 seconds per side, or wrap them in a damp paper towel and microwave for 20 seconds, so they roll without cracking. Lay each tortilla flat and spoon a spoonful of the dressing mixture down the lower third, leaving a 2-inch border on each side. Pile the ${heroShort(c)} and the ${vegLower(c)} on top in a neat line, then fold in the two sides and roll the tortilla away from you, tucking the filling in tightly as you go. Cut each wrap in half on a diagonal.`,
+      `If the ${tortilla} are stiff, lay them between two clean towels that are slightly damp for 5 minutes so they soften and roll without cracking; there is no need to heat them. Lay each tortilla flat and spoon a spoonful of the dressing mixture down the lower third, leaving a 2-inch border on each side. Pile the ${heroShort(c)} and the ${vegLower(c)} on top in a neat line, then fold in the two sides and roll the tortilla away from you, tucking the filling in tightly as you go. Cut each wrap in half on a diagonal.`,
     );
   },
 
@@ -768,6 +771,11 @@ addWriters({
   },
 
   snackPlate: (c) => {
+    if (c.format.key === 'dinner_board') {
+      return one(
+        `Set out a large board or platter with a couple of small bowls. Pile the ${heroShort(c)} in one corner, arrange the ${vegLower(c)} in little groups around the edge, and spoon the dressing into a small bowl in the center for dipping. Leave a gap for a handful of crackers or a few slices of toast if you have them. Keep the wet ingredients separate until serving so the ${vegLower(c)} stays crisp and nothing goes soft.`,
+      );
+    }
     return one(
       `Choose a plate or a divided lunch box with a few small sections. Put the ${heroShort(c)} in one section, the ${vegLower(c)} in another, and leave a little space for a small handful of crackers or a few slices of toast if you have them. Spoon the dressing into a small cup for dipping or drizzle it over the ${heroShort(c)} right before eating. Keep the components separate until serving so the ${vegLower(c)} stays crisp and nothing goes soft.`,
     );
@@ -1303,7 +1311,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Stir everything once more, divide between bowls, and spoon the sauce over each portion. Serve right away, because microwave dishes cool quickly.',
   },
   {
-    key: 'quesadilla', picture: 'tacos', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 1, activeMin: 22, extraMin: 0, leftoverFriendly: false,
+    key: 'quesadilla', picture: 'quesadilla', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 1, activeMin: 22, extraMin: 0, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'brown', 'addVeg', 'kitAdd', 'quesadillaFill', 'panToast', 'finish', 'serve', 'store'],
     heroes: ['black_beans', 'white_beans', 'chickpeas', 'chicken_breast', 'tofu', 'potatoes', 'sweet_potatoes', 'mushrooms'], kits: ['salsa_cheddar', 'taco_lime', 'chili_tomato', 'avocado_lime', 'smoky_cheddar', 'lime_chili', 'salsa_avocado', 'roasted_paprika', 'garlic_tomato', 'med_tomato', 'cajun_spice', 'bbq_spice', 'spinach_ricotta', 'cheddar_scallion', 'garlic_herb_oil', ...FINISH_KITS],
     sideRole: 'base', bases: ['flour_tortillas', 'corn_tortillas'], vegs: ['bell_pepper', 'spinach', 'tomatoes', 'corn', 'avocado', 'mushrooms'], vessel: 'skillet',
@@ -1376,13 +1384,13 @@ export const FORMATS: FormatDef[] = [
     phases: ['prep', 'kitPrep', 'assembleSandwich', 'finish', 'serve', 'store'],
     heroes: ['tuna', 'turkey_deli', 'cheddar_cheese', 'hummus', 'black_beans', 'chickpeas', 'white_beans'],
     kits: ['lemon_oregano', 'mayo_herb', 'yogurt_garlic', 'avocado_lime', 'hummus_lemon', 'cream_cheese_scallion', 'ginger_soy', 'scallion_ginger', 'lime_chili', 'salsa_avocado'],
-    sideRole: 'base', bases: ['bread', 'buns', 'flour_tortillas'], vegs: ['lettuce', 'spinach', 'tomatoes', 'cucumber', 'avocado', 'coleslaw_mix'],
+    sideRole: 'base', bases: ['bread', 'buns'], vegs: ['lettuce', 'spinach', 'tomatoes', 'cucumber', 'avocado', 'coleslaw_mix'],
     name: (n) => `${n.adj} ${n.hero} Sandwich with ${n.veg}`,
     desc: 'A hearty sandwich stacked with {hero}, {veg}, and a {adj} spread. It takes minutes to make, wraps well for later, and beats anything from a deli counter.',
     serve: 'Cut the sandwich in half on a diagonal and serve on a plate, or wrap it tightly for lunch. Add a handful of extra greens or a few carrot sticks on the side.',
   },
   {
-    key: 'wrap', picture: 'sandwich', mealTypes: ['lunch'], appliances: [], skill: 1, activeMin: 12, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
+    key: 'wrap', picture: 'wrap', mealTypes: ['lunch'], appliances: [], skill: 1, activeMin: 12, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'assembleWrap', 'finish', 'serve', 'store'],
     heroes: ['tuna', 'turkey_deli', 'chickpeas', 'black_beans', 'white_beans', 'cheddar_cheese'], kits: COLD_KITS,
     sideRole: 'base', bases: ['flour_tortillas', 'corn_tortillas'], vegs: ['lettuce', 'spinach', 'tomatoes', 'cucumber', 'avocado', 'coleslaw_mix', 'corn', 'bell_pepper'],
@@ -1415,6 +1423,16 @@ export const FORMATS: FormatDef[] = [
       if (fruit) return sweet && hero.id !== 'cheddar_cheese' && hero.id !== 'hummus';
       return !sweet && ['cheddar_cheese', 'hummus', 'cottage_cheese', 'ricotta'].includes(hero.id);
     },
+  },
+  {
+    // A real no-cook dinner: for kitchens with no appliances at all, so dinner still rotates through many dishes.
+    key: 'dinner_board', picture: 'dinner_board', mealTypes: ['dinner'], appliances: [], skill: 1, activeMin: 15, extraMin: 0, leftoverFriendly: false, noCook: true, strictVariety: true,
+    phases: ['prep', 'kitPrep', 'snackPlate', 'finish', 'serve', 'store'],
+    heroes: ['chickpeas', 'black_beans', 'white_beans', 'tuna', 'turkey_deli', 'cheddar_cheese', 'hummus'], kits: COLD_KITS,
+    sideRole: 'veg', sides: VEG_RAW,
+    name: (n) => `${n.adj} ${n.hero} & ${n.veg} Dinner Board`,
+    desc: 'A no-cook dinner board with {hero}, crisp {veg}, and a {adj} dip, plus crackers or toast if you have them. There is no stove or oven to turn on, and it still eats like a proper dinner.',
+    serve: 'Set the board in the middle of the table with the dip in the center and let everyone build their own bites. Add a handful of crackers or a few slices of toast to round it out, and serve right away so the vegetables stay crisp.',
   },
   {
     key: 'toast_plate', picture: 'toast', mealTypes: ['breakfast', 'lunch'], appliances: ['toaster_oven'], skill: 1, activeMin: 10, extraMin: 0, leftoverFriendly: false, strictVariety: true,
@@ -1558,7 +1576,7 @@ export const FORMATS: FormatDef[] = [
     serve: 'Slide the hash onto plates and top each portion with eggs, spooning the sauce from the pan over the top. Serve right away, with hot sauce on the table.',
   },
   {
-    key: 'breakfast_burrito', picture: 'tacos', mealTypes: ['breakfast', 'lunch'], appliances: ['stove'], skill: 1, activeMin: 25, extraMin: 0, leftoverFriendly: true,
+    key: 'breakfast_burrito', picture: 'breakfast_burrito', mealTypes: ['breakfast', 'lunch'], appliances: ['stove'], skill: 1, activeMin: 25, extraMin: 0, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'brown', 'addVeg', 'kitAdd', 'warmTortillas', 'assembleBurrito', 'finish', 'serve', 'store'],
     heroes: ['black_beans', 'potatoes', 'sweet_potatoes', 'tofu', 'chickpeas', 'mushrooms', 'ground_turkey'], kits: ['taco_lime', 'salsa_cheddar', 'chili_tomato', 'avocado_lime', 'lime_chili', 'salsa_avocado', 'smoky_cheddar', 'roasted_paprika', 'garlic_tomato', 'spiced_tomato', 'cajun_spice', 'bbq_spice', 'cheddar_scallion', 'garlic_herb_oil', 'paprika_breakfast', 'greek_yogurt_swirl'],
     sideRole: 'base', bases: ['flour_tortillas', 'corn_tortillas'], vegs: ['bell_pepper', 'spinach', 'tomatoes', 'corn', 'zucchini'], vessel: 'skillet',
@@ -1911,15 +1929,6 @@ export function generateRecipes(options: { quotas?: Partial<Record<MealKey, numb
     }
   }
   return recipes;
-}
-
-/** Counts how many recipes each format could contribute on its own (for tuning). */
-export function formatCapacity(): Array<{ key: string; mealTypes: MealType[]; pool: number }> {
-  return FORMATS.map((format) => {
-    const mealType = format.mealTypes[0];
-    const pool = getPool(mealType).filter((e) => e.format.key === format.key).length;
-    return { key: format.key, mealTypes: format.mealTypes, pool };
-  }).sort((a, b) => b.pool - a.pool);
 }
 
 export const GENERATED_RECIPES: Recipe[] = generateRecipes();

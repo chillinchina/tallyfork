@@ -801,6 +801,7 @@ function Workspace({
           initialStores={storeIds}
           initialZipInfo={zipInfo}
           onComplete={handleWizardComplete}
+          onCancel={handleSignOut}
         />
         {toastNode}
       </>

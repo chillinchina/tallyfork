@@ -1,12 +1,13 @@
 Tallyfork dish-style photos (public/recipes/*.jpg)
 ==================================================
 
-25 photos illustrate the 25 dish styles used by the recipe box.
+29 photos illustrate the 29 dish styles used by the recipe box.
 
-All 25 were generated for Tallyfork with an AI image generator, one per dish style:
+All 29 were generated for Tallyfork with an AI image generator, one per dish style:
 
-  air_fryer, baked_potato, bowl, casserole, chili, curry, eggs, fried_rice, hash,
-  hummus, oatmeal, pancakes, pasta, salad, sandwich, sheet_pan, skillet, smoothie,
-  snack_bites, soup, stew, stir_fry, tacos, toast, yogurt
+  air_fryer, baked_potato, bowl, breakfast_burrito, casserole, chili, curry,
+  dinner_board, eggs, fried_rice, hash, hummus, oatmeal, pancakes, pasta,
+  quesadilla, salad, sandwich, sheet_pan, skillet, smoothie, snack_bites, soup,
+  stew, stir_fry, tacos, toast, wrap, yogurt
 
 Each photo is 640 x 440 pixels. Recipes that share a dish style share its photo.

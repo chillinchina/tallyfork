@@ -187,11 +187,16 @@ export function SetupWizard({
     }
   };
 
+  // A typed ZIP that has not been looked up yet is not the ZIP the plan will use.
+  const zipDirty = zipInput.trim() !== zipInfo.zip;
+
   const canContinue = useMemo(() => {
-    if (stepDef.key === 'stores') return /^\d{5}$/.test(zipInfo.zip) && storeIds.length > 0 && selectedNearby.length > 0;
+    if (stepDef.key === 'stores') {
+      return !zipDirty && /^\d{5}$/.test(zipInfo.zip) && storeIds.length > 0 && selectedNearby.length > 0;
+    }
     if (stepDef.key === 'budget') return !budgetTooLow;
     return true;
-  }, [stepDef.key, zipInfo.zip, storeIds.length, selectedNearby.length, budgetTooLow]);
+  }, [stepDef.key, zipDirty, zipInfo.zip, storeIds.length, selectedNearby.length, budgetTooLow]);
 
   const goNext = () => {
     if (!canContinue) return;
@@ -447,6 +452,12 @@ export function SetupWizard({
                   </div>
                   <p className="field-help">We check nearby branches of the fixed 31-store list with OpenStreetMap. You never type a store name.</p>
                 </form>
+                {zipDirty ? (
+                  <p className="wizard-note" role="status">
+                    Press “Find stores” to load the stores near ZIP {zipInput.trim() || '—'} before you continue. The plan will use
+                    ZIP {zipInfo.zip} until you do.
+                  </p>
+                ) : null}
                 {zipMessage ? (
                   <p className="wizard-note" role="status">
                     {zipMessage}
@@ -547,7 +558,7 @@ export function SetupWizard({
                     })}
                   </div>
                   {settings.appliances.length === 0 ? (
-                    <p className="wizard-note">No appliances means no-cook recipes only: salads, sandwiches, wraps, and snack plates.</p>
+                    <p className="wizard-note">No appliances means no-cook recipes only: salads, sandwiches, wraps, snack plates, and no-cook dinner boards.</p>
                   ) : null}
                 </div>
                 <div className="wizard-block">

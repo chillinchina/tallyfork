@@ -104,7 +104,7 @@ export function SourcesTab({
             written by Tallyfork&apos;s own recipe generator from the catalog (dish style, main ingredient, flavor kit,
             vegetables, and a full method). None are copied from Allrecipes, Land of 10,000 Recipes, or any other site;
             those sites were used only as a guide to which dish styles people cook. Every generated recipe has a unique
-            name, its own ingredient combination, and long step-by-step instructions. Photos: 25 original dish-style
+            name, its own ingredient combination, and long step-by-step instructions. Photos: 29 original dish-style
             images made for Tallyfork (AI-generated, one per dish style; see public/recipes/CREDITS.txt).
           </p>
         </article>

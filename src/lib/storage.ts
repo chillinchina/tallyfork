@@ -290,7 +290,9 @@ export function saveChecked(checked: Record<string, boolean>): void {
 }
 
 export function clearAllStorage(): void {
-  for (const key of Object.values(keys())) {
+  // Also drop keys saved before accounts existed (no account namespace).
+  const legacy = ['settings', 'stores', 'zipInfo', 'plan', 'favorites', 'checked'].map((name) => `${PREFIX}${name}`);
+  for (const key of [...Object.values(keys()), ...legacy]) {
     try {
       window.localStorage.removeItem(key);
     } catch {

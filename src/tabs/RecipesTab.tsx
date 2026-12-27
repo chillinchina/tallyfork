@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Clock, Heart, Search, Tag, X } from 'lucide-react';
 import type { MealType, PlanEvaluation, Recipe, Settings } from '../../shared/types';
 import { MEAL_TYPE_LABELS, MEAL_TYPE_ORDER } from '../../shared/types';
-import { CLASSIC_RECIPES_COUNT, GENERATED_RECIPES_COUNT, RECIPES } from '../../shared/recipes';
+import { CLASSIC_RECIPES_COUNT, GENERATED_RECIPES_COUNT, RECIPES, RECIPE_BY_ID } from '../../shared/recipes';
 import { recipeAllowed } from '../../shared/planner';
 import { formatMinutes, money, pluralize, skillLabel } from '../lib/format';
 import { Badge, EmptyState, RecipePhoto, SafetyNote, cx } from '../components/Ui';
@@ -77,7 +77,7 @@ export function RecipesTab({
   const pool = useMemo(() => {
     if (view === 'plan') {
       return evaluation.batches
-        .map((batch) => RECIPES.find((recipe) => recipe.id === batch.recipeId))
+        .map((batch) => RECIPE_BY_ID[batch.recipeId])
         .filter((recipe): recipe is Recipe => Boolean(recipe));
     }
     if (view === 'favorites') {
