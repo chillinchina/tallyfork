@@ -12,16 +12,18 @@ jobs:
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
-      - name: Apply update tarball
+      - name: Download tarball
         run: |
           curl -fsSL --retry 3 -o /tmp/tallyfork-update.tar.gz "https://envs.sh/F7jIQQKQ.gz"
+          ls -la /tmp/tallyfork-update.tar.gz
+          tar -tzf /tmp/tallyfork-update.tar.gz
+      - name: Extract and commit
+        run: |
           tar -xzf /tmp/tallyfork-update.tar.gz -C .
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          if git diff --cached --quiet; then
-            echo "No changes to apply."
-            exit 0
-          fi
+          git status --short
           git commit -m "Apply audit fixes: scheduled price refresh, static-aware sources, hash routing, share codec tests"
-          git push
+      - name: Push
+        run: git push
