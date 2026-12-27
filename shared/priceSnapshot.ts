@@ -5,7 +5,7 @@
 // Do not edit by hand; re-run the script to refresh.
 
 export const PRICE_SNAPSHOT = {
-  "generatedAt": "2026-12-27T04:27:01.322Z",
+  "generatedAt": "2026-12-27T06:00:33.523Z",
   "bls": {
     "source": "U.S. Bureau of Labor Statistics average price data, via Grocery Charts",
     "url": "https://grocerycharts.com/api",
