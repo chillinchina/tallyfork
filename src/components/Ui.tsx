@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
@@ -430,5 +430,41 @@ export function BackButton({ onClick, children = 'Back' }: { onClick: () => void
       <ArrowLeft size={16} />
       {children}
     </button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Recipe photo (one original photo per dish style, 25 in all)
+// ---------------------------------------------------------------------------
+
+export function recipePhotoUrl(picture: Recipe['picture']): string {
+  const base = import.meta.env.BASE_URL || '/';
+  return `${base}recipes/${picture ?? 'skillet'}.jpg`;
+}
+
+export function RecipePhoto({
+  recipe,
+  size = 'card',
+  className,
+}: {
+  recipe: Recipe;
+  size?: 'thumb' | 'card' | 'hero';
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className={cx('recipe-photo', `recipe-photo--${size}`, failed && 'is-fallback', className)}>
+      {failed ? (
+        <RecipeGlyph recipe={recipe} size={size === 'hero' ? 'xl' : size === 'thumb' ? 'sm' : 'lg'} />
+      ) : (
+        <img
+          src={recipePhotoUrl(recipe.picture)}
+          alt=""
+          loading={size === 'hero' ? 'eager' : 'lazy'}
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
   );
 }

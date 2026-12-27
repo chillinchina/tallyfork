@@ -2,12 +2,28 @@ import { useEffect, useMemo, useState } from 'react';
 import { Clock, Heart, Search, Tag, X } from 'lucide-react';
 import type { MealType, PlanEvaluation, Recipe, Settings } from '../../shared/types';
 import { MEAL_TYPE_LABELS, MEAL_TYPE_ORDER } from '../../shared/types';
-import { RECIPES } from '../../shared/recipes';
+import { CLASSIC_RECIPES_COUNT, GENERATED_RECIPES_COUNT, RECIPES } from '../../shared/recipes';
 import { recipeAllowed } from '../../shared/planner';
-import { formatMinutes, money, skillLabel } from '../lib/format';
-import { Badge, EmptyState, RecipeGlyph, SafetyNote, cx } from '../components/Ui';
+import { formatMinutes, money, pluralize, skillLabel } from '../lib/format';
+import { Badge, EmptyState, RecipePhoto, SafetyNote, cx } from '../components/Ui';
 
 type ViewMode = 'plan' | 'all' | 'favorites';
+
+/** Cards drawn per page. The full box holds 10,053 recipes, so the grid pages in batches. */
+const PAGE_SIZE = 24;
+
+// Search text is built once per recipe and reused while the user types.
+const searchIndex = new Map<string, string>();
+function searchText(recipe: Recipe): string {
+  let text = searchIndex.get(recipe.id);
+  if (text === undefined) {
+    text = `${recipe.name} ${recipe.description} ${recipe.cuisines.join(' ')} ${recipe.ingredients
+      .map((item) => item.ingredientId.replace(/_/g, ' '))
+      .join(' ')}`.toLowerCase();
+    searchIndex.set(recipe.id, text);
+  }
+  return text;
+}
 
 export function RecipesTab({
   evaluation,
@@ -29,6 +45,7 @@ export function RecipesTab({
   const [view, setView] = useState<ViewMode>('plan');
   const [mealFilter, setMealFilter] = useState<'all' | MealType>('all');
   const [query, setQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const plannedIds = useMemo(
     () => new Set(evaluation.batches.map((batch) => batch.recipeId)),
@@ -50,6 +67,11 @@ export function RecipesTab({
     if (view === 'plan' && evaluation.batches.length === 0) setView('all');
   }, [view, evaluation.batches.length]);
 
+  // New page for every new list, filter, or search.
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [view, mealFilter, query, settings]);
+
   const tokens = useMemo(() => query.trim().toLowerCase().split(/\s+/).filter(Boolean), [query]);
 
   const pool = useMemo(() => {
@@ -61,7 +83,14 @@ export function RecipesTab({
     if (view === 'favorites') {
       return allowedRecipes.filter((recipe) => allowedFavorites.includes(recipe.id));
     }
-    return allowedRecipes;
+    // Sort once per settings change and favorites change, not on every keystroke.
+    const favoriteSet = new Set(allowedFavorites);
+    return [...allowedRecipes].sort((a, b) => {
+      const aFav = favoriteSet.has(a.id) ? 0 : 1;
+      const bFav = favoriteSet.has(b.id) ? 0 : 1;
+      if (aFav !== bFav) return aFav - bFav;
+      return a.name.localeCompare(b.name);
+    });
   }, [view, evaluation.batches, allowedRecipes, allowedFavorites]);
 
   const mealCounts = useMemo(() => {
@@ -71,24 +100,15 @@ export function RecipesTab({
   }, [pool]);
 
   const filtered = useMemo(() => {
-    const matched = pool.filter((recipe) => {
+    return pool.filter((recipe) => {
       if (mealFilter !== 'all' && recipe.mealType !== mealFilter) return false;
       if (!tokens.length) return true;
-      const haystack = `${recipe.name} ${recipe.description} ${recipe.cuisines.join(' ')} ${recipe.ingredients
-        .map((item) => item.ingredientId.replace(/_/g, ' '))
-        .join(' ')}`.toLowerCase();
+      const haystack = searchText(recipe);
       return tokens.every((token) => haystack.includes(token));
     });
-    if (view === 'all') {
-      return [...matched].sort((a, b) => {
-        const aFav = allowedFavorites.includes(a.id) ? 0 : 1;
-        const bFav = allowedFavorites.includes(b.id) ? 0 : 1;
-        if (aFav !== bFav) return aFav - bFav;
-        return a.name.localeCompare(b.name);
-      });
-    }
-    return matched;
-  }, [pool, mealFilter, tokens, view, allowedFavorites]);
+  }, [pool, mealFilter, tokens]);
+
+  const visible = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
 
   const hiddenFavorites = favorites.length - allowedFavorites.length;
   const hasFilters = mealFilter !== 'all' || Boolean(query.trim());
@@ -114,8 +134,9 @@ export function RecipesTab({
           <div className="eyebrow">Recipe box</div>
           <h1>Recipes that fit your kitchen</h1>
           <p className="tab-sub">
-            {allowedRecipes.length} recipes use only your selected appliances, fit your time, and avoid your listed
-            allergens. Open one for amounts, steps, and built-in timers.
+            {allowedRecipes.length} of {RECIPES.length} recipes use only your selected appliances, fit your time, and
+            avoid your listed allergens. The box holds {CLASSIC_RECIPES_COUNT} classics and {GENERATED_RECIPES_COUNT}{' '}
+            original recipes written for Tallyfork, each with a photo and full step-by-step instructions.
           </p>
         </div>
       </div>
@@ -208,6 +229,13 @@ export function RecipesTab({
         </p>
       ) : null}
 
+      {filtered.length > 0 ? (
+        <p className="library-count" role="status">
+          Showing {visible.length} of {filtered.length} {pluralize(filtered.length, 'recipe')}
+          {view === 'all' && filtered.length < RECIPES.length ? ` from all ${RECIPES.length} in the box` : ''}
+        </p>
+      ) : null}
+
       {filtered.length === 0 ? (
         <EmptyState
           icon={view === 'favorites' ? <Heart size={24} /> : <Search size={24} />}
@@ -233,8 +261,9 @@ export function RecipesTab({
               : 'Try another meal type, clear the search, or loosen a filter in Settings.'}
         </EmptyState>
       ) : (
+        <>
         <div className="recipe-grid">
-          {filtered.map((recipe) => {
+          {visible.map((recipe) => {
             const batch = batchByRecipe[recipe.id];
             const isFavorite = favorites.includes(recipe.id);
             const inPlan = plannedIds.has(recipe.id);
@@ -252,9 +281,11 @@ export function RecipesTab({
                   <Heart size={17} fill={isFavorite ? 'currentColor' : 'none'} />
                 </button>
                 <button type="button" className="recipe-card-main" onClick={() => onOpenRecipe(recipe.id)}>
+                  <RecipePhoto recipe={recipe} size="card" />
                   <div className="recipe-card-top">
-                    <RecipeGlyph recipe={recipe} size="md" />
-                    {inPlan ? <Badge tone="ink">In plan{batch && batch.batches > 1 ? ` · ${batch.batches}×` : ''}</Badge> : null}
+                    <div className="recipe-card-badges">
+                      {inPlan ? <Badge tone="ink">In plan{batch && batch.batches > 1 ? ` · ${batch.batches}×` : ''}</Badge> : null}
+                    </div>
                   </div>
                   <div className="recipe-card-copy">
                     <div className="recipe-card-kicker">
@@ -292,11 +323,27 @@ export function RecipesTab({
             );
           })}
         </div>
+        {filtered.length > visible.length ? (
+          <div className="show-more">
+            <button
+              type="button"
+              className="btn btn--ink"
+              onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+            >
+              Show {Math.min(PAGE_SIZE, filtered.length - visible.length)} more recipes
+            </button>
+            <span>
+              {filtered.length - visible.length} more {pluralize(filtered.length - visible.length, 'recipe')} match your filters
+            </span>
+          </div>
+        ) : null}
+        </>
       )}
 
       <p className="footnote">
         Cost per serving uses the current public prices and labelled estimates from your plan. The grocery
         list prices full packages separately. Recipes that are not in the plan show a stand-alone estimate.
+        Photos show the dish style (25 original photos), so a recipe with a new flavor twist can share a photo.
       </p>
     </div>
   );

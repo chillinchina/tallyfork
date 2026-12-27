@@ -22,14 +22,26 @@ import {
 } from '../../shared/planner';
 
 const PREFIX = 'tallyfork.v1.';
-const KEYS = {
-  settings: `${PREFIX}settings`,
-  stores: `${PREFIX}stores`,
-  zipInfo: `${PREFIX}zipInfo`,
-  plan: `${PREFIX}plan`,
-  favorites: `${PREFIX}favorites`,
-  checked: `${PREFIX}checked`,
-} as const;
+
+// Every signed-in account gets its own set of saved keys, so two people who share a
+// browser never see each other's plan, list, or settings.
+let namespace = '';
+
+export function setStorageNamespace(accountId: string | null): void {
+  namespace = accountId ? `u.${accountId}.` : '';
+}
+
+function keys() {
+  const prefix = `${PREFIX}${namespace}`;
+  return {
+    settings: `${prefix}settings`,
+    stores: `${prefix}stores`,
+    zipInfo: `${prefix}zipInfo`,
+    plan: `${prefix}plan`,
+    favorites: `${prefix}favorites`,
+    checked: `${prefix}checked`,
+  };
+}
 
 const BASE_SEED = 20_261_227;
 
@@ -148,15 +160,15 @@ export function sanitizeSettings(raw: unknown): Settings {
 }
 
 export function loadSettings(): Settings {
-  return sanitizeSettings(readJson(KEYS.settings));
+  return sanitizeSettings(readJson(keys().settings));
 }
 
 export function saveSettings(settings: Settings): void {
-  storageSet(KEYS.settings, JSON.stringify(settings));
+  storageSet(keys().settings, JSON.stringify(settings));
 }
 
 export function loadStoreIds(): string[] {
-  const raw = readJson(KEYS.stores);
+  const raw = readJson(keys().stores);
   if (Array.isArray(raw)) {
     const valid = unique(raw.filter((id): id is string => typeof id === 'string' && STORE_IDS.includes(id)));
     if (valid.length) return valid;
@@ -165,7 +177,7 @@ export function loadStoreIds(): string[] {
 }
 
 export function saveStoreIds(storeIds: string[]): void {
-  storageSet(KEYS.stores, JSON.stringify(storeIds));
+  storageSet(keys().stores, JSON.stringify(storeIds));
 }
 
 export function fallbackNearby(zip: string): NearbyResponse | null {
@@ -190,7 +202,7 @@ export function fallbackNearby(zip: string): NearbyResponse | null {
 }
 
 export function loadZipInfo(): NearbyResponse {
-  const raw = readJson(KEYS.zipInfo);
+  const raw = readJson(keys().zipInfo);
   if (isRecord(raw) && typeof raw.zip === 'string' && /^\d{5}$/.test(raw.zip) && Array.isArray(raw.stores)) {
     const stores = raw.stores
       .filter(isRecord)
@@ -217,7 +229,7 @@ export function loadZipInfo(): NearbyResponse {
 }
 
 export function saveZipInfo(info: NearbyResponse): void {
-  storageSet(KEYS.zipInfo, JSON.stringify(info));
+  storageSet(keys().zipInfo, JSON.stringify(info));
 }
 
 function isValidSavedPlan(raw: unknown, settings: Settings): raw is MealPlan {
@@ -242,7 +254,7 @@ function isValidSavedPlan(raw: unknown, settings: Settings): raw is MealPlan {
 }
 
 export function loadPlan(settings: Settings, storeIds: string[]): MealPlan {
-  const raw = readJson(KEYS.plan);
+  const raw = readJson(keys().plan);
   if (isValidSavedPlan(raw, settings)) {
     return raw;
   }
@@ -250,21 +262,21 @@ export function loadPlan(settings: Settings, storeIds: string[]): MealPlan {
 }
 
 export function savePlan(plan: MealPlan): void {
-  storageSet(KEYS.plan, JSON.stringify(plan));
+  storageSet(keys().plan, JSON.stringify(plan));
 }
 
 export function loadFavorites(): string[] {
-  const raw = readJson(KEYS.favorites);
+  const raw = readJson(keys().favorites);
   if (!Array.isArray(raw)) return [];
   return unique(raw.filter((id): id is string => typeof id === 'string' && Boolean(RECIPE_BY_ID[id])));
 }
 
 export function saveFavorites(favorites: string[]): void {
-  storageSet(KEYS.favorites, JSON.stringify(favorites));
+  storageSet(keys().favorites, JSON.stringify(favorites));
 }
 
 export function loadChecked(): Record<string, boolean> {
-  const raw = readJson(KEYS.checked);
+  const raw = readJson(keys().checked);
   if (!isRecord(raw)) return {};
   const out: Record<string, boolean> = {};
   for (const [key, value] of Object.entries(raw)) {
@@ -274,11 +286,11 @@ export function loadChecked(): Record<string, boolean> {
 }
 
 export function saveChecked(checked: Record<string, boolean>): void {
-  storageSet(KEYS.checked, JSON.stringify(checked));
+  storageSet(keys().checked, JSON.stringify(checked));
 }
 
 export function clearAllStorage(): void {
-  for (const key of Object.values(KEYS)) {
+  for (const key of Object.values(keys())) {
     try {
       window.localStorage.removeItem(key);
     } catch {

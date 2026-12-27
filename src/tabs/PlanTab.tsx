@@ -52,6 +52,7 @@ export function PlanTab({
   onMakeCheaper,
   onMakeFaster,
   onRegenerate,
+  onMakeNewPlan,
   onOpenShare,
   onGoToGrocery,
   onGoToRecipes,
@@ -68,6 +69,7 @@ export function PlanTab({
   onMakeCheaper: () => void;
   onMakeFaster: () => void;
   onRegenerate: () => void;
+  onMakeNewPlan: () => void;
   onOpenShare: () => void;
   onGoToGrocery: () => void;
   onGoToRecipes: () => void;
@@ -321,9 +323,19 @@ export function PlanTab({
           {busyAction === 'faster' ? <Spinner /> : <Zap size={17} aria-hidden="true" />}
           {busyAction === 'faster' ? 'Shortening cook times…' : 'Make it faster'}
         </button>
-        <button type="button" className="btn btn--ghost" onClick={onRegenerate} disabled={Boolean(busyAction)}>
+        <button type="button" className="btn btn--primary" onClick={onMakeNewPlan} disabled={Boolean(busyAction)}>
+          <Sparkles size={17} aria-hidden="true" />
+          Make new plan
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          onClick={onRegenerate}
+          disabled={Boolean(busyAction)}
+          title="Instant shuffle with your current settings"
+        >
           <RefreshCw size={16} aria-hidden="true" />
-          New plan
+          Shuffle meals
         </button>
         <button type="button" className="btn btn--ghost" onClick={onOpenShare}>
           <Share2 size={16} aria-hidden="true" />

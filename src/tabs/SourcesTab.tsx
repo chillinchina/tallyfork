@@ -99,6 +99,14 @@ export function SourcesTab({
               ? `${coverage.realIngredients} of ${INGREDIENTS.length} catalog ingredients have a public price. The other ${coverage.estimatedIngredients} use a reference estimate that is tagged everywhere it appears. ${RECIPES.length} recipes, swaps, and the cheaper-plan optimizer all run on this price book.`
               : `The app ships with a public price snapshot. ${RECIPES.length} recipes, swaps, and the cheaper-plan optimizer all run on this price book.`}
           </p>
+          <p>
+            <strong>The recipe box:</strong> {RECIPES.length} recipes = 53 hand-written classics + 10,000 original recipes
+            written by Tallyfork&apos;s own recipe generator from the catalog (dish style, main ingredient, flavor kit,
+            vegetables, and a full method). None are copied from Allrecipes, Land of 10,000 Recipes, or any other site;
+            those sites were used only as a guide to which dish styles people cook. Every generated recipe has a unique
+            name, its own ingredient combination, and long step-by-step instructions. Photos: 25 original dish-style
+            images made for Tallyfork (AI-generated, one per dish style; see public/recipes/CREDITS.txt).
+          </p>
         </article>
 
         <article className="source-summary-card">

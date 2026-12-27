@@ -6,10 +6,12 @@ import type {
   MealType,
   Recipe,
   RecipeIngredient,
+  RecipePicture,
   RecipeStep,
 } from './types';
 import { ALLERGENS } from './types';
 import { INGREDIENT_BY_ID, INGREDIENTS } from './catalog';
+import { GENERATED_RECIPES } from './recipeGenerator';
 
 // ---------------------------------------------------------------------------
 // Recipe book. All recipes serve 2 (baseServings). Quantities use each
@@ -28,7 +30,7 @@ const st = (text: string, timerSeconds?: number, timerLabel?: string): RecipeSte
   ...(timerSeconds ? { timerSeconds, timerLabel } : {}),
 });
 
-export const RECIPES: Recipe[] = [
+const CLASSIC_RECIPES: Recipe[] = [
   // -------------------------------------------------------------------------
   // BREAKFAST
   // -------------------------------------------------------------------------
@@ -1588,6 +1590,77 @@ export const RECIPES: Recipe[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Photos for the classic recipes, then the full library (classic + generated)
+// ---------------------------------------------------------------------------
+
+const CLASSIC_PICTURES: Record<string, RecipePicture> = {
+  veggie_egg_scramble: 'eggs',
+  pb_banana_oats: 'oatmeal',
+  air_fryer_hash: 'hash',
+  greek_yogurt_parfait: 'yogurt',
+  banana_pancakes: 'pancakes',
+  slow_cooker_oatmeal: 'oatmeal',
+  tofu_scramble_tacos: 'tacos',
+  berry_smoothie: 'smoothie',
+  toaster_oven_egg_melt: 'sandwich',
+  chickpea_breakfast_hash: 'hash',
+  rice_cooker_porridge: 'oatmeal',
+  apple_cinnamon_oats: 'oatmeal',
+  chicken_burrito_bowl: 'bowl',
+  mediterranean_couscous: 'salad',
+  turkey_avocado_wraps: 'sandwich',
+  tomato_soup_grilled_cheese: 'soup',
+  air_fryer_chicken_sandwich: 'sandwich',
+  loaded_sweet_potato: 'baked_potato',
+  slow_cooker_lentil_soup: 'soup',
+  tuna_white_bean_salad: 'salad',
+  pressure_cooker_tortilla_soup: 'soup',
+  tofu_stirfry: 'stir_fry',
+  caprese_pasta_salad: 'salad',
+  white_bean_tomato_salad: 'salad',
+  sheet_pan_lemon_chicken: 'sheet_pan',
+  turkey_meat_sauce_spaghetti: 'pasta',
+  sweet_potato_black_bean_tacos: 'tacos',
+  air_fryer_salmon_broccoli: 'air_fryer',
+  chicken_fried_rice: 'fried_rice',
+  beef_broccoli_stirfry: 'stir_fry',
+  slow_cooker_chicken_chili: 'chili',
+  pressure_cooker_beef_stew: 'stew',
+  pressure_cooker_chickpea_curry: 'curry',
+  sheet_pan_veggie_fajitas: 'sheet_pan',
+  creamy_tomato_spinach_pasta: 'pasta',
+  baked_ziti_spinach: 'casserole',
+  air_fryer_chicken_fajitas: 'air_fryer',
+  oven_fish_chips: 'sheet_pan',
+  mushroom_barley_pilaf: 'bowl',
+  thai_coconut_veg_curry: 'curry',
+  turkey_stuffed_peppers: 'casserole',
+  blender_butternut_soup: 'soup',
+  toaster_oven_salmon_potatoes: 'sheet_pan',
+  slow_cooker_salsa_chicken: 'bowl',
+  classic_beef_tacos: 'tacos',
+  lemon_orzo_chickpeas: 'bowl',
+  air_fryer_garlic_shrimp: 'air_fryer',
+  black_bean_avocado_tacos: 'tacos',
+  apple_pb: 'snack_bites',
+  crispy_chickpeas: 'snack_bites',
+  cottage_tomato_toast: 'toast',
+  hummus_plate: 'hummus',
+  microwave_nachos: 'snack_bites',
+};
+
+const DEFAULT_CLASSIC_PICTURE: Record<MealType, RecipePicture> = { breakfast: 'eggs', lunch: 'bowl', dinner: 'skillet', snack: 'snack_bites' };
+const CLASSIC_WITH_PICTURES: Recipe[] = CLASSIC_RECIPES.map((recipe) => ({
+  ...recipe,
+  picture: recipe.picture ?? CLASSIC_PICTURES[recipe.id] ?? DEFAULT_CLASSIC_PICTURE[recipe.mealType],
+}));
+
+/** The whole book: 53 hand-written classics first, then the 10,000 generated recipes. */
+export const RECIPES: Recipe[] = [...CLASSIC_WITH_PICTURES, ...GENERATED_RECIPES];
+export const CLASSIC_RECIPES_COUNT = CLASSIC_WITH_PICTURES.length;
+export const GENERATED_RECIPES_COUNT = GENERATED_RECIPES.length;
+
+// ---------------------------------------------------------------------------
 // Derived data and validation
 // ---------------------------------------------------------------------------
 
@@ -1595,17 +1668,28 @@ export const RECIPE_BY_ID: Record<string, Recipe> = Object.fromEntries(
   RECIPES.map((recipe) => [recipe.id, recipe]),
 );
 
+// Allergens and diets are asked for every recipe on every plan redraw, so cache
+// them per recipe object.
+const allergenCache = new WeakMap<Recipe, Allergen[]>();
+const dietCache = new WeakMap<Recipe, Diet[]>();
+
 export function getRecipeAllergens(recipe: Recipe): Allergen[] {
+  const cached = allergenCache.get(recipe);
+  if (cached) return cached;
   const found = new Set<Allergen>();
   for (const item of recipe.ingredients) {
     const ingredient = INGREDIENT_BY_ID[item.ingredientId];
     if (!ingredient) continue;
     for (const allergen of ingredient.allergens) found.add(allergen);
   }
-  return ALLERGENS.filter((allergen) => found.has(allergen));
+  const list = ALLERGENS.filter((allergen) => found.has(allergen));
+  allergenCache.set(recipe, list);
+  return list;
 }
 
 export function getRecipeDiets(recipe: Recipe): Diet[] {
+  const cached = dietCache.get(recipe);
+  if (cached) return cached;
   const groups = new Set<string>();
   for (const item of recipe.ingredients) {
     const ingredient = INGREDIENT_BY_ID[item.ingredientId];
@@ -1622,6 +1706,7 @@ export function getRecipeDiets(recipe: Recipe): Diet[] {
   if (!allergens.has('gluten')) diets.push('gluten_free');
   if (!allergens.has('milk')) diets.push('dairy_free');
   if (recipe.highProtein) diets.push('high_protein');
+  dietCache.set(recipe, diets);
   return diets;
 }
 

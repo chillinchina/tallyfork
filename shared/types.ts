@@ -259,6 +259,45 @@ export interface RecipeStep {
   timerLabel?: string;
 }
 
+export const RECIPE_PICTURES = [
+  'skillet',
+  'sheet_pan',
+  'stew',
+  'soup',
+  'curry',
+  'pasta',
+  'casserole',
+  'stir_fry',
+  'tacos',
+  'bowl',
+  'salad',
+  'sandwich',
+  'oatmeal',
+  'yogurt',
+  'smoothie',
+  'pancakes',
+  'eggs',
+  'hash',
+  'toast',
+  'hummus',
+  'fried_rice',
+  'air_fryer',
+  'baked_potato',
+  'chili',
+  'snack_bites',
+] as const;
+export type RecipePicture = (typeof RECIPE_PICTURES)[number];
+
+/** Extra facts about a generated recipe, used for variety checks and browsing. */
+export interface RecipeGeneration {
+  format: string;
+  hero: string;
+  kit: string;
+  side: string;
+  extraVeg?: string;
+  base?: string;
+}
+
 export interface Recipe {
   id: string;
   name: string;
@@ -276,6 +315,10 @@ export interface Recipe {
   leftoverFriendly?: boolean;
   highProtein?: boolean;
   tone?: number;
+  /** Photo key: the app shows /recipes/<picture>.jpg for this recipe. */
+  picture?: RecipePicture;
+  /** Set on generated recipes only. Classic recipes leave it undefined. */
+  generated?: RecipeGeneration;
 }
 
 export interface PackOption {

@@ -122,6 +122,15 @@ export interface PlanContext {
   seed: number;
   book: PricingBook;
   allowedByType: Record<MealType, Recipe[]>;
+  /** How hard the planner pushes the price down. Smaller when the budget is generous. */
+  costWeight: number;
+  /** 0 for a tight budget, up to 1 when the budget is generous. */
+  luxury: number;
+  /** Budget per serving per meal slot. */
+  perServingBudget: number;
+  /** Lazily built cheap-first / fast-first orderings of each meal type's allowed recipes. */
+  cheapOrder: Partial<Record<MealType, Recipe[]>>;
+  fastOrder: Partial<Record<MealType, Recipe[]>>;
   dealIndex: Map<string, Map<string, Deal>>;
   costCache: Map<string, number>;
   dealIdsCache: Map<string, string[]>;
@@ -155,6 +164,13 @@ export function createPlanContext(
   for (const recipe of RECIPES) {
     if (recipeAllowed(recipe, settings)) allowedByType[recipe.mealType].push(recipe);
   }
+
+  // With a generous budget, price matters less and the seed can pick nicer dishes.
+  // With a tight budget, the cheapest good recipe wins.
+  const slotCount = Math.max(1, Math.round(settings.days)) * getMealPattern(settings.mealsPerDay).length;
+  const perServingBudget = Math.max(0, settings.budget) / (slotCount * Math.max(1, settings.people));
+  const luxury = Math.max(0, Math.min(1, (perServingBudget - 4.5) / 8));
+  const costWeight = 1.2 - luxury * 0.85;
 
   const dealIndex = new Map<string, Map<string, Deal>>();
   for (const deal of book.activeDeals(estimateStoreIds)) {
@@ -224,6 +240,11 @@ export function createPlanContext(
     seed,
     book,
     allowedByType,
+    costWeight,
+    luxury,
+    perServingBudget,
+    cheapOrder: {},
+    fastOrder: {},
     dealIndex,
     costCache,
     dealIdsCache,
@@ -278,7 +299,7 @@ function scoreRecipe(
 ): number {
   const cost = ctx.recipeCostPerServing(recipe.id);
   const deals = ctx.recipeDealIds(recipe.id);
-  let score = deals.length * 1.15 - cost * 1.2;
+  let score = deals.length * 1.15 - cost * ctx.costWeight + ctx.luxury * Math.min(cost, ctx.perServingBudget) * 0.36;
   if (ctx.settings.cuisines.length > 0) {
     if (recipe.cuisines.some((cuisine) => ctx.settings.cuisines.includes(cuisine))) score += 2.6;
   }
@@ -321,6 +342,39 @@ function findSlot(slots: PlanSlot[], id: string | undefined): PlanSlot | undefin
 
 function clonePlan(plan: MealPlan): MealPlan {
   return { ...plan, slots: plan.slots.map((slot) => ({ ...slot })) };
+}
+
+/**
+ * A cheap preview of what swapping one cooked slot to `recipe` would do, without
+ * re-validating the whole plan. Mirrors applySwapWithContext for a cook slot.
+ */
+function projectedSwap(current: MealPlan, ctx: PlanContext, slot: PlanSlot, recipe: Recipe): MealPlan {
+  if (!slot.coversLeftoverSlotId || recipe.leftoverFriendly) {
+    const coverId = slot.coversLeftoverSlotId;
+    return {
+      ...current,
+      slots: current.slots.map((candidate) => {
+        if (candidate.id === slot.id) return { ...candidate, recipeId: recipe.id };
+        if (coverId && candidate.id === coverId) return { ...candidate, recipeId: recipe.id };
+        return candidate;
+      }),
+    };
+  }
+  const next = clonePlan(current);
+  const nextSlot = next.slots.find((candidate) => candidate.id === slot.id);
+  if (!nextSlot) return next;
+  const target = nextSlot.coversLeftoverSlotId ? next.slots.find((candidate) => candidate.id === nextSlot.coversLeftoverSlotId) : undefined;
+  delete nextSlot.coversLeftoverSlotId;
+  nextSlot.recipeId = recipe.id;
+  if (target) {
+    target.kind = 'cook';
+    delete target.leftoverFromSlotId;
+    target.recipeId = null;
+    const state = buildStateFromSlots(next.slots);
+    const best = pickBestRecipe(ctx.allowedByType[target.mealType], target, ctx, state, false);
+    if (best) target.recipeId = best.id;
+  }
+  return next;
 }
 
 /**
@@ -460,7 +514,7 @@ export function generatePlan(
   const initialEval = evaluatePlanWithContext(normalized, ctx);
 
   if (initialEval.total > 0 && initialEval.budget.over) {
-    const optimized = optimizeCheaper(normalized, ctx, { maxIterations: 16, stopWhenWithinBudget: true });
+    const optimized = optimizeCheaper(normalized, ctx, { maxIterations: 16, stopWhenWithinBudget: false });
     return optimized.plan;
   }
   return normalized;
@@ -856,7 +910,7 @@ function swapSortScore(
   state: BuildState,
 ): number {
   const cost = ctx.recipeCostPerServing(recipe.id);
-  let score = ctx.recipeDealIds(recipe.id).length * 1.1 - cost * 0.9;
+  let score = ctx.recipeDealIds(recipe.id).length * 1.1 - cost * ctx.costWeight * 0.75;
   if (ctx.settings.cuisines.length > 0 && recipe.cuisines.some((cuisine) => ctx.settings.cuisines.includes(cuisine))) {
     score += 1.4;
   }
@@ -880,13 +934,19 @@ export function getSwapCandidates(
   if (!slot) return [];
   if (!ctx.allowedByType[slot.mealType].length) return [];
   const state = buildStateFromSlots(base.slots);
-  const options = ctx.allowedByType[slot.mealType]
+  const breakingLeftover = Boolean(slot.coversLeftoverSlotId && slot.kind === 'cook');
+  const ranked = ctx.allowedByType[slot.mealType]
     .filter((recipe) => recipe.id !== slot.recipeId)
     .map((recipe) => ({ recipe, score: swapSortScore(recipe, slot, ctx, state) }))
-    .sort((a, b) => b.score - a.score || a.recipe.name.localeCompare(b.recipe.name))
-    .slice(0, limit);
+    .sort((a, b) => b.score - a.score || a.recipe.name.localeCompare(b.recipe.name));
+  let options = ranked.slice(0, limit);
+  // When this swap would break a leftover lunch, always show a couple of dishes that
+  // are not leftover-friendly too, so the choice is visible in the swap sheet.
+  if (breakingLeftover && options.length && options.every(({ recipe }) => recipe.leftoverFriendly)) {
+    const breakers = ranked.filter(({ recipe }) => !recipe.leftoverFriendly).slice(0, Math.min(2, limit));
+    if (breakers.length) options = [...options.slice(0, limit - breakers.length), ...breakers];
+  }
 
-  const breakingLeftover = Boolean(slot.coversLeftoverSlotId && slot.kind === 'cook');
   return options.map(({ recipe }) => {
     const swapped = applySwapWithContext(base, ctx, slotId, recipe.id);
     const projected = evaluatePlanWithContext(swapped, ctx);
@@ -922,15 +982,60 @@ export interface FastResult {
   swaps: PlanSwapRecord[];
 }
 
-function swapOptionsWithoutRepeats(slot: PlanSlot, current: MealPlan, ctx: PlanContext): Recipe[] {
-  const all = ctx.allowedByType[slot.mealType].filter((recipe) => recipe.id !== slot.recipeId);
-  const used = new Set(
+// With 10,000 recipes a full sort of every allowed recipe for every slot and every
+// optimization pass is far too slow. Each meal type is sorted once per context, and
+// the optimizer only looks at the first few dozen fresh recipes of that order.
+const SHORTLIST = 36;
+
+function usedRecipeIds(slot: PlanSlot, current: MealPlan): Set<string> {
+  return new Set(
     current.slots
       .filter((candidate) => candidate.id !== slot.id && candidate.kind === 'cook' && candidate.recipeId)
       .map((candidate) => candidate.recipeId as string),
   );
-  const fresh = all.filter((recipe) => !used.has(recipe.id));
-  return fresh.length ? fresh : all;
+}
+
+function getCheapOrder(ctx: PlanContext, mealType: MealType): Recipe[] {
+  let list = ctx.cheapOrder[mealType];
+  if (!list) {
+    list = ctx.allowedByType[mealType]
+      .map((recipe) => ({ recipe, rank: ctx.recipeCostPerServing(recipe.id) - ctx.recipeDealIds(recipe.id).length * 0.45 }))
+      .sort((a, b) => a.rank - b.rank || a.recipe.name.localeCompare(b.recipe.name))
+      .map((entry) => entry.recipe);
+    ctx.cheapOrder[mealType] = list;
+  }
+  return list;
+}
+
+function getFastOrder(ctx: PlanContext, mealType: MealType): Recipe[] {
+  let list = ctx.fastOrder[mealType];
+  if (!list) {
+    list = ctx.allowedByType[mealType]
+      .slice()
+      .sort((a, b) => a.totalMin - b.totalMin || a.name.localeCompare(b.name));
+    ctx.fastOrder[mealType] = list;
+  }
+  return list;
+}
+
+/** Take the first `want` fresh recipes from an ordered list, then top up with repeats. */
+function shortlistFrom(order: Recipe[], currentRecipeId: string, used: Set<string>, want: number): Recipe[] {
+  const picks: Recipe[] = [];
+  for (const recipe of order) {
+    if (recipe.id === currentRecipeId || used.has(recipe.id)) continue;
+    picks.push(recipe);
+    if (picks.length >= SHORTLIST) break;
+  }
+  if (picks.length < want) {
+    const seen = new Set(picks.map((recipe) => recipe.id));
+    for (const recipe of order) {
+      if (recipe.id === currentRecipeId || seen.has(recipe.id)) continue;
+      picks.push(recipe);
+      seen.add(recipe.id);
+      if (picks.length >= SHORTLIST) break;
+    }
+  }
+  return picks;
 }
 
 interface OptimizeCheaperOptions {
@@ -952,7 +1057,8 @@ function optimizeCheaper(plan: MealPlan, ctx: PlanContext, options: OptimizeChea
       if (slot.kind !== 'cook' || !slot.recipeId) continue;
       const currentRecipe = RECIPE_BY_ID[slot.recipeId];
       if (!currentRecipe) continue;
-      const ranked = swapOptionsWithoutRepeats(slot, current, ctx)
+      const shortlist = shortlistFrom(getCheapOrder(ctx, slot.mealType), currentRecipe.id, usedRecipeIds(slot, current), 5);
+      const ranked = shortlist
         .map((recipe) => ({
           recipe,
           rank:
@@ -964,7 +1070,7 @@ function optimizeCheaper(plan: MealPlan, ctx: PlanContext, options: OptimizeChea
         .slice(0, 5);
 
       for (const { recipe } of ranked) {
-        const swapped = applySwapWithContext(current, ctx, slot.id, recipe.id);
+        const swapped = projectedSwap(current, ctx, slot, recipe);
         const evaluation = evaluatePlanWithContext(swapped, ctx);
         const delta = round2(currentEval.total - evaluation.total);
         if (delta <= 0.004) continue;
@@ -1170,13 +1276,13 @@ function optimizeFaster(plan: MealPlan, ctx: PlanContext, options: OptimizeFaste
       if (slot.kind !== 'cook' || !slot.recipeId) continue;
       const currentRecipe = RECIPE_BY_ID[slot.recipeId];
       if (!currentRecipe) continue;
-      const fastest = swapOptionsWithoutRepeats(slot, current, ctx)
+      const fastest = shortlistFrom(getFastOrder(ctx, slot.mealType), currentRecipe.id, usedRecipeIds(slot, current), 5)
         .filter((recipe) => recipe.totalMin < currentRecipe.totalMin)
         .sort((a, b) => a.totalMin - b.totalMin || a.name.localeCompare(b.name))
         .slice(0, 5);
 
       for (const recipe of fastest) {
-        const swapped = applySwapWithContext(current, ctx, slot.id, recipe.id);
+        const swapped = projectedSwap(current, ctx, slot, recipe);
         const evaluation = evaluatePlanWithContext(swapped, ctx);
         const delta = currentEval.totalTimeMin - evaluation.totalTimeMin;
         if (delta <= 0) continue;

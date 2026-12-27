@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Info,
+  LogOut,
   MapPin,
   Settings2,
   Share2,
@@ -41,6 +42,7 @@ import {
   type ReconcileResult,
 } from '../shared/planner';
 import { getPriceBook, getStatus } from './lib/api';
+import { isOnboarded, loadSession, setOnboardedFlag, signOut, type AccountRecord } from './lib/account';
 import { formatMinutes, money, pluralize } from './lib/format';
 import { buildSharePayload } from './lib/share';
 import {
@@ -60,7 +62,10 @@ import {
   saveSettings,
   saveStoreIds,
   saveZipInfo,
+  setStorageNamespace,
 } from './lib/storage';
+import { AuthPage } from './pages/AuthPage';
+import { SetupWizard, type WizardResult } from './components/SetupWizard';
 import { cx, DataBadge, Logo } from './components/Ui';
 import { StorePicker } from './components/StorePicker';
 import { SwapSheet } from './components/SwapSheet';
@@ -90,7 +95,9 @@ const NAV_ITEMS: Array<{ id: TabId; label: string; short: string; icon: LucideIc
   { id: 'settings', label: 'Settings', short: 'Settings', icon: Settings2 },
 ];
 
-function loadInitialState() {
+function loadStateFor(accountId: string) {
+  // Every account reads and writes its own keys, so two accounts in one browser stay apart.
+  setStorageNamespace(accountId);
   const settings = loadSettings();
   const storeIds = loadStoreIds();
   return {
@@ -98,6 +105,8 @@ function loadInitialState() {
     storeIds,
     zipInfo: loadZipInfo(),
     plan: loadPlan(settings, storeIds),
+    favorites: loadFavorites(),
+    checked: loadChecked(),
   };
 }
 
@@ -128,14 +137,24 @@ function placeLabel(info: NearbyResponse): string {
   return `ZIP ${info.zip}`;
 }
 
-export default function App() {
-  const [initial] = useState(loadInitialState);
+function Workspace({
+  account,
+  onboarded,
+  onSignOut,
+}: {
+  account: AccountRecord;
+  onboarded: boolean;
+  onSignOut: () => void;
+}) {
+  const [initial] = useState(() => loadStateFor(account.id));
   const [settings, setSettings] = useState<Settings>(initial.settings);
   const [storeIds, setStoreIds] = useState<string[]>(initial.storeIds);
   const [zipInfo, setZipInfo] = useState<NearbyResponse>(initial.zipInfo);
   const [plan, setPlan] = useState<MealPlan>(initial.plan);
-  const [favorites, setFavorites] = useState<string[]>(loadFavorites);
-  const [checked, setChecked] = useState<Record<string, boolean>>(loadChecked);
+  const [favorites, setFavorites] = useState<string[]>(initial.favorites);
+  const [checked, setChecked] = useState<Record<string, boolean>>(initial.checked);
+  const [needsSetup, setNeedsSetup] = useState(!onboarded);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [tab, setTab] = useState<TabId>(initialTabFromPath);
   const [status, setStatus] = useState<SourcesStatus | null>(null);
   const [priceBook, setPriceBook] = useState<PriceBookData | null>(null);
@@ -576,6 +595,56 @@ export default function App() {
     [evaluation, settings, zipInfo, checked],
   );
 
+  /** Both the first setup survey and the "Make new plan" survey finish here. */
+  const handleWizardComplete = useCallback(
+    (result: WizardResult) => {
+      const nextSettings = sanitizeSettings(result.settings);
+      const validStores = result.storeIds.filter((id) => STORE_IDS.includes(id));
+      const nextStores = validStores.length ? validStores : [...DEFAULT_STORES];
+      const current = new Date();
+      // Mark the new keys before the state updates so the auto-regenerate effect does not roll a second plan.
+      regenRef.current = {
+        settingsKey: makeSettingsKey(nextSettings),
+        storesKey: nextStores.join(','),
+        recipeKey: makeRecipeKey(nextSettings),
+      };
+      const nextPlan = generatePlan(nextSettings, nextStores, makeSeed(), current, priceBookRef.current ?? undefined);
+      const nextEval = evaluatePlanWithContext(
+        nextPlan,
+        createPlanContext(nextSettings, nextStores, current, nextPlan.seed, priceBookRef.current ?? undefined),
+      );
+      setSettings(nextSettings);
+      setStoreIds(nextStores);
+      setZipInfo(result.zipInfo);
+      setPlan(nextPlan);
+      setChecked({});
+      setNow(current);
+      setWizardOpen(false);
+      const finishedSetup = needsSetup;
+      setNeedsSetup(false);
+      setOnboardedFlag(account.id, true);
+      stableRef.current = {
+        settingsKey: makeSettingsKey(nextSettings),
+        storesKey: nextStores.join(','),
+        priceVersion: priceVersionRef.current,
+        total: nextEval.budget.priced ? nextEval.total : 0,
+      };
+      notify(
+        finishedSetup
+          ? `Setup complete, ${account.name.split(' ')[0]}! Your ${nextSettings.days}-day plan is ready.`
+          : `New plan built from your answers: ${nextSettings.days} days, ${nextStores.length} stores, ${money(nextEval.total)} estimated.`,
+        'ok',
+      );
+    },
+    [account.id, account.name, needsSetup, notify],
+  );
+
+  const handleSignOut = () => {
+    signOut();
+    setStorageNamespace(null);
+    onSignOut();
+  };
+
   const handleReset = () => {
     clearAllStorage();
     const defaults = cloneDefaultSettings();
@@ -643,6 +712,7 @@ export default function App() {
         onMakeCheaper={() => runOptimize('cheaper')}
         onMakeFaster={() => runOptimize('faster')}
         onRegenerate={handleRegenerate}
+        onMakeNewPlan={() => setWizardOpen(true)}
         onOpenShare={() => setShareOpen(true)}
         onGoToGrocery={() => setTab('grocery')}
         onGoToRecipes={() => setTab('recipes')}
@@ -702,6 +772,39 @@ export default function App() {
     );
   } else {
     tabContent = <SourcesTab status={status} onOpenStores={() => setStoresOpen(true)} />;
+  }
+
+  const toastNode = toast ? (
+    <div key={toast.id} className={cx('toast', `toast--${toast.tone}`)} role="status" aria-live="polite">
+      {toast.tone === 'ok' ? (
+        <CheckCircle2 size={18} aria-hidden="true" />
+      ) : toast.tone === 'warn' ? (
+        <AlertTriangle size={18} aria-hidden="true" />
+      ) : (
+        <Info size={18} aria-hidden="true" />
+      )}
+      <span>{toast.text}</span>
+      <button type="button" className="toast-close" onClick={() => setToast(null)} aria-label="Dismiss message">
+        <X size={15} aria-hidden="true" />
+      </button>
+    </div>
+  ) : null;
+
+  // A new account must finish the setup survey before the kitchen opens.
+  if (needsSetup) {
+    return (
+      <>
+        <SetupWizard
+          mode="signup"
+          accountName={account.name.split(' ')[0]}
+          initialSettings={settings}
+          initialStores={storeIds}
+          initialZipInfo={zipInfo}
+          onComplete={handleWizardComplete}
+        />
+        {toastNode}
+      </>
+    );
   }
 
   return (
@@ -777,6 +880,19 @@ export default function App() {
           </button>
         </div>
 
+        <div className="sidebar-account">
+          <span className="sidebar-account-avatar" aria-hidden="true">
+            {(account.name.trim()[0] ?? 'T').toUpperCase()}
+          </span>
+          <span className="sidebar-account-copy">
+            <strong>{account.name}</strong>
+            <small>{account.email}</small>
+          </span>
+          <button type="button" className="sidebar-account-out" onClick={handleSignOut} aria-label="Sign out" title="Sign out">
+            <LogOut size={16} aria-hidden="true" />
+          </button>
+        </div>
+
         <p className="sidebar-foot">Plan · Swap · Shop · Save</p>
       </aside>
 
@@ -808,6 +924,9 @@ export default function App() {
               aria-label="Share grocery list"
             >
               <Share2 size={18} aria-hidden="true" />
+            </button>
+            <button type="button" className="icon-btn" onClick={handleSignOut} aria-label="Sign out">
+              <LogOut size={18} aria-hidden="true" />
             </button>
           </div>
         </header>
@@ -900,21 +1019,56 @@ export default function App() {
 
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} payload={sharePayload} />
 
-      {toast ? (
-        <div key={toast.id} className={cx('toast', `toast--${toast.tone}`)} role="status" aria-live="polite">
-          {toast.tone === 'ok' ? (
-            <CheckCircle2 size={18} aria-hidden="true" />
-          ) : toast.tone === 'warn' ? (
-            <AlertTriangle size={18} aria-hidden="true" />
-          ) : (
-            <Info size={18} aria-hidden="true" />
-          )}
-          <span>{toast.text}</span>
-          <button type="button" className="toast-close" onClick={() => setToast(null)} aria-label="Dismiss message">
-            <X size={15} aria-hidden="true" />
-          </button>
-        </div>
+      {wizardOpen ? (
+        <SetupWizard
+          mode="new-plan"
+          initialSettings={settings}
+          initialStores={storeIds}
+          initialZipInfo={zipInfo}
+          onComplete={handleWizardComplete}
+          onCancel={() => setWizardOpen(false)}
+        />
       ) : null}
+
+      {toastNode}
     </div>
+  );
+}
+
+/**
+ * Entry gate: shared list links never reach this component (see main.tsx).
+ * The main app needs an account: sign up, finish the setup survey, then cook.
+ */
+export default function App() {
+  const [session, setSession] = useState<{ account: AccountRecord; onboarded: boolean } | null | undefined>(undefined);
+
+  useEffect(() => {
+    setSession(loadSession());
+  }, []);
+
+  if (session === undefined) {
+    return (
+      <div className="boot-screen" role="status">
+        <Logo />
+        <p>Opening your kitchen…</p>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <AuthPage
+        onAuthenticated={(account) => setSession({ account, onboarded: isOnboarded(account.id) })}
+      />
+    );
+  }
+
+  return (
+    <Workspace
+      key={session.account.id}
+      account={session.account}
+      onboarded={session.onboarded}
+      onSignOut={() => setSession(null)}
+    />
   );
 }

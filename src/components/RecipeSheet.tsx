@@ -17,7 +17,7 @@ import type { Recipe } from '../../shared/types';
 import { ALLERGEN_LABELS, APPLIANCE_LABELS, MEAL_TYPE_LABELS } from '../../shared/types';
 import { getRecipeAllergens, getRecipeIngredientDetails } from '../../shared/recipes';
 import { formatMinutes, formatQty, formatTimer, money, skillLabel } from '../lib/format';
-import { Badge, RecipeGlyph, SafetyNote, Sheet, cx } from './Ui';
+import { Badge, RecipePhoto, SafetyNote, Sheet, cx } from './Ui';
 
 interface TimerState {
   stepIndex: number;
@@ -130,8 +130,8 @@ export function RecipeSheet({
         </div>
       }
     >
+      <RecipePhoto recipe={recipe} size="hero" className="recipe-hero-photo" />
       <div className="recipe-hero">
-        <RecipeGlyph recipe={recipe} size="xl" />
         <div className="recipe-hero-copy">
           <p>{recipe.description}</p>
           <div className="recipe-chip-row">
