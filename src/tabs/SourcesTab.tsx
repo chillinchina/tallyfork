@@ -4,6 +4,7 @@ import { STORES } from '../../shared/stores';
 import { INGREDIENTS } from '../../shared/catalog';
 import { RECIPES } from '../../shared/recipes';
 import { Badge, DataBadge, SafetyNote, StoreTile, cx } from '../components/Ui';
+import { IS_STATIC_HOST } from '../lib/api';
 
 const TIER_ORDER: Record<StoreInfo['sourceTier'], number> = {
   'official-api': 0,
@@ -84,11 +85,14 @@ export function SourcesTab({
           </div>
           <h2>Public price data</h2>
           <p>
-            <strong>BLS averages:</strong> monthly U.S. average prices for staples, read from the free Grocery Charts
-            API. <strong>Whole Foods &amp; Wegmans:</strong> shelf-price medians from ScraperCompany&apos;s free daily
+            <strong>BLS averages:</strong> monthly U.S. average prices for staples,{' '}
+            {IS_STATIC_HOST
+              ? `bundled in the public price snapshot (updated ${formatWhen(status?.priceUpdatedAt) || 'recently'}) and refreshed by the site’s scheduled price job from the free Grocery Charts API.`
+              : 'read from the free Grocery Charts API.'}{' '}
+            <strong>Whole Foods &amp; Wegmans:</strong> shelf-price medians from ScraperCompany&apos;s free daily
             grocery-prices summary: they set prices at those two chains and act as the fallback baseline where BLS has no
-            series (shown as “WF median” on those items). <strong>Open Prices:</strong> community-reported
-            shelf prices near your ZIP, shown in the Deals tab.
+            series (shown as “WF median” on those items). <strong>Open Prices:</strong> community-reported shelf prices
+            near your ZIP, shown in the Deals tab.
           </p>
           <p className="source-summary-foot">
             {coverage
@@ -106,9 +110,10 @@ export function SourcesTab({
           </div>
           <h2>Kroger live · optional</h2>
           <p>
-            You do not need Kroger or any store login to use Tallyfork. When the server owner chooses to add Kroger API
-            keys, an extra “Kroger live” view appears on the Deals tab with official product prices for a nearby
-            Kroger-family store.
+            You do not need Kroger or any store login to use Tallyfork.{' '}
+            {IS_STATIC_HOST
+              ? 'This published site does not include the optional Kroger live view.'
+              : 'When the server owner chooses to add Kroger API keys, an extra “Kroger live” view appears on the Deals tab with official product prices for a nearby Kroger-family store.'}
           </p>
           <p className="source-summary-foot">
             Kroger data is never merged into plan prices or the store comparison: Kroger&apos;s API rules restrict
@@ -129,10 +134,9 @@ export function SourcesTab({
             guard run in the built-in planner. No AI service is needed for them.
           </p>
           <p className="source-summary-foot">
-            When the server has a Baseten key, the Chef&apos;s note button can ask a Baseten model to reword the plan
-            facts in two sentences on the same price data. Without a key, the built-in note is shown. Only plan facts
-            are sent: meals, stores, budget, and the diet, allergy, appliance, and household filters. Your ZIP and any
-            typed text stay on this device.
+            {IS_STATIC_HOST
+              ? 'This published site uses the built-in chef’s note. No AI service is connected, so no plan text leaves your device.'
+              : 'When the server has a Baseten key, the Chef’s note button can ask a Baseten model to reword the plan facts in two sentences on the same price data. Without a key, the built-in note is shown. Only plan facts are sent: meals, stores, budget, and the diet, allergy, appliance, and household filters. Your ZIP and any typed text stay on this device.'}
           </p>
         </article>
       </div>
@@ -170,7 +174,9 @@ export function SourcesTab({
               {status
                 ? aiOn
                   ? `On · ${status.aiChefName ?? 'Baseten'}`
-                  : 'Optional key not set'
+                  : IS_STATIC_HOST
+                    ? 'Built-in note only · no AI service'
+                    : 'Optional key not set'
                 : 'Server status unavailable'}
             </span>
           </div>
@@ -181,12 +187,14 @@ export function SourcesTab({
           </span>
           <div>
             <strong>Nearby stores</strong>
-            <span>OpenStreetMap + Zippopotam.us · 7-day cache</span>
+            <span>
+              {IS_STATIC_HOST ? 'OpenStreetMap + Zippopotam.us · live from your browser' : 'OpenStreetMap + Zippopotam.us · 7-day cache'}
+            </span>
           </div>
         </div>
       </div>
       <p className="field-help status-checked">
-        Server status checked {checkedLabel}.{' '}
+        {IS_STATIC_HOST ? 'Browser status checked' : 'Server status checked'} {checkedLabel}.{' '}
         <button type="button" className="inline-link link-btn" onClick={onOpenStores}>
           Review nearby stores
         </button>
@@ -270,7 +278,9 @@ export function SourcesTab({
                       {store.liveConnector
                         ? krogerOn
                           ? ' Live connector is enabled as an optional view in Deals.'
-                          : ' Live connector is optional and off on this server.'
+                          : IS_STATIC_HOST
+                            ? ' Live connector is optional and off on this site.'
+                            : ' Live connector is optional and off on this server.'
                         : ''}
                     </p>
                   </td>
@@ -325,8 +335,9 @@ export function SourcesTab({
         <section className="source-detail-card">
           <h3>How nearby stores are found</h3>
           <p>
-            A ZIP code goes to Zippopotam.us for approximate coordinates and place name. The server then asks the
-            OpenStreetMap Overpass API for branches of the fixed chains within 20 miles. Results are cached for 7 days.
+            {IS_STATIC_HOST
+              ? 'Your browser sends the ZIP code to Zippopotam.us for approximate coordinates and place name, then asks the OpenStreetMap Overpass API for branches of the fixed chains within 20 miles. Results stay in this tab.'
+              : 'A ZIP code goes to Zippopotam.us for approximate coordinates and place name. The server then asks the OpenStreetMap Overpass API for branches of the fixed chains within 20 miles. Results are cached for 7 days.'}{' '}
             If Overpass is rate-limited, the app falls back to a saved list for 8 major ZIP codes and says so.
           </p>
           <p className="field-help">

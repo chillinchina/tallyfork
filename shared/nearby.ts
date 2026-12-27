@@ -198,7 +198,7 @@ export async function lookupNearbyStores(zipInput: string): Promise<NearbyRespon
   if (!/^\d{5}$/.test(zip)) throw new NearbyError('Enter a 5-digit US ZIP code.', 400);
 
   const cached = cache[zip];
-  // Old cache entries from before coordinates were stored are refreshed once so local deal lookup works.
+  // Only entries with coordinates are reused, so local deal lookup always has a location.
   if (cached && cached.expiresAt > Date.now() && typeof cached.response.lat === 'number' && typeof cached.response.lon === 'number') {
     return { ...cached.response, stores: cached.response.stores.map((store) => ({ ...store })) };
   }

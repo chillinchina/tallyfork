@@ -9,9 +9,8 @@ import type {
   SourcesStatus,
 } from '../../shared/types';
 import {
-  decodeSharePayload,
-  staticAiNote,
   staticCreateShare,
+  staticDecodeShare,
   staticGetDeals,
   staticGetNearby,
   staticGetPriceBook,
@@ -19,7 +18,8 @@ import {
 } from './staticApi';
 
 /** True in the static build (GitHub Pages): no API server, so calls run in the browser. */
-const STATIC_HOST = import.meta.env.VITE_STATIC === '1';
+export const IS_STATIC_HOST = import.meta.env.VITE_STATIC === '1';
+const STATIC_HOST = IS_STATIC_HOST;
 
 export interface DealsResponse {
   mode: 'observed';
@@ -96,17 +96,6 @@ export function getDeals(storeIds: string[], zip: string, signal?: AbortSignal):
 }
 
 export function searchKrogerLive(q: string, zip: string, signal?: AbortSignal): Promise<KrogerLiveResult> {
-  // The static build has no server and no Kroger keys; this view stays hidden there.
-  if (STATIC_HOST) {
-    return Promise.resolve({
-      configured: false,
-      zip,
-      stores: [],
-      products: [],
-      fetchedAt: new Date().toISOString(),
-      message: 'Kroger live prices are not connected.',
-    });
-  }
   return request<KrogerLiveResult>(
     `/api/live/kroger/search?q=${encodeURIComponent(q)}&zip=${encodeURIComponent(zip)}`,
     { signal },
@@ -121,7 +110,6 @@ export interface AiNoteResponse {
 }
 
 export function getAiNote(summary: string, signal?: AbortSignal): Promise<AiNoteResponse> {
-  if (STATIC_HOST) return staticAiNote();
   return request<AiNoteResponse>('/api/ai/note', {
     method: 'POST',
     body: JSON.stringify({ summary }),
@@ -145,6 +133,6 @@ export function createShare(payload: SharePayload): Promise<ShareCreated> {
 
 /** `encodedInHash` links carry the compressed list in the URL hash (#share=...), so no server is needed. */
 export function getShare(id: string, encodedInHash = false): Promise<ShareRecord> {
-  if (encodedInHash || STATIC_HOST) return decodeSharePayload(id);
+  if (encodedInHash || STATIC_HOST) return staticDecodeShare(id);
   return request<ShareRecord>(`/api/share/${encodeURIComponent(id)}`);
 }

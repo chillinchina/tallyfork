@@ -9,7 +9,7 @@
     "build:pages": "tsc --noEmit -p tsconfig.json && VITE_STATIC=1 VITE_BASE=/tallyfork/ vite build",
     "start": "NODE_ENV=production tsx server/index.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
-    "test": "tsx --test server/planner.test.ts"
+    "test": "tsx --test server/*.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",

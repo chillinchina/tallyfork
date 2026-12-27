@@ -1,5 +1,6 @@
-// Server-side price service: refreshes public price observations, builds the real
-// price book for the selected stores, and finds real observed price drops near a ZIP.
+// Price service: refreshes public price observations, builds the real price book for
+// the selected stores, and finds real observed price drops near a ZIP. The snapshot-based
+// functions (getSnapshotPriceBookData, getSnapshotPriceStatus) also run in the browser.
 import type { Deal, PriceBookData, PriceSourceStatus } from './types';
 import { INGREDIENT_BY_ID, round2 } from './catalog';
 import {
@@ -400,31 +401,68 @@ async function getLocalDeals(zip: string, storeIds: string[]): Promise<LocalDeal
 // Public API
 // ---------------------------------------------------------------------------
 
+const NO_ZIP_LOCAL: LocalDealsResult = { deals: [], ok: false, detail: 'Add a ZIP code to check local shelf prices.' };
+const OPEN_PRICES_STATUS_DETAIL =
+  'Community shelf-price observations are checked for your ZIP when prices or the Deals tab load.';
+
+async function localForZip(zip: string, storeIds: string[]): Promise<LocalDealsResult> {
+  return /^\d{5}$/.test(zip) ? getLocalDeals(zip, storeIds) : NO_ZIP_LOCAL;
+}
+
+async function buildBook(
+  raw: RawPriceSnapshot,
+  storeIds: string[],
+  zip: string,
+  krogerConfigured: boolean,
+): Promise<PriceBookData> {
+  const local = await localForZip(zip, storeIds);
+  return buildPriceBookData(raw, storeIds, {
+    deals: local.deals,
+    fetchedAt: new Date().toISOString(),
+    openPrices: { ok: local.ok, detail: local.detail },
+    krogerConfigured,
+  });
+}
+
+function applyRefreshNote(sources: PriceSourceStatus[], refresh: RawCache['refresh'] | null): PriceSourceStatus[] {
+  if (!refresh || refresh.note === 'Fresh public price data loaded.') return sources;
+  return sources.map((source) =>
+    source.id === 'bls' || source.id === 'wholefoods' || source.id === 'wegmans'
+      ? { ...source, detail: `${source.detail ?? ''} ${refresh.note}`.trim() }
+      : source,
+  );
+}
+
+function buildStatus(raw: RawPriceSnapshot, refresh: RawCache['refresh'] | null, krogerConfigured: boolean) {
+  const book = buildPriceBookData(raw, [], { krogerConfigured });
+  const priceSources = book.sources.map((source) =>
+    source.id === 'openprices' ? { ...source, detail: OPEN_PRICES_STATUS_DETAIL } : source,
+  );
+  return {
+    priceUpdatedAt: raw.generatedAt,
+    priceGeneratedAt: PRICE_SNAPSHOT_RAW.generatedAt,
+    priceCoverage: catalogRealCoverage(raw),
+    priceSources: applyRefreshNote(priceSources, refresh),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Public API
+// ---------------------------------------------------------------------------
+
+/** Full server price book: refreshes public data (at most every 6 hours), then adds local Open Prices drops. */
 export async function getPriceBookData(
   storeIds: string[],
   zip: string,
   options: PriceServiceOptions = {},
 ): Promise<PriceBookData> {
   const { raw, refresh } = await getRawSnapshot();
-  const local = /^\d{5}$/.test(zip)
-    ? await getLocalDeals(zip, storeIds)
-    : { deals: [], ok: false, detail: 'Add a ZIP code to check local shelf prices.' };
-  const book = buildPriceBookData(raw, storeIds, {
-    deals: local.deals,
-    fetchedAt: new Date().toISOString(),
-    openPrices: { ok: local.ok, detail: local.detail },
-    krogerConfigured: Boolean(options.krogerConfigured),
-  });
-  if (refresh.note !== 'Fresh public price data loaded.') {
-    book.sources = book.sources.map((source) =>
-      source.id === 'bls' || source.id === 'wholefoods' || source.id === 'wegmans'
-        ? { ...source, detail: `${source.detail ?? ''} ${refresh.note}`.trim() }
-        : source,
-    );
-  }
+  const book = await buildBook(raw, storeIds, zip, Boolean(options.krogerConfigured));
+  book.sources = applyRefreshNote(book.sources, refresh);
   return book;
 }
 
+/** Server status: live refresh result with the bundled snapshot as fallback. */
 export async function getPriceStatus(options: PriceServiceOptions = {}): Promise<{
   priceUpdatedAt: string;
   priceGeneratedAt: string;
@@ -440,49 +478,21 @@ export async function getPriceStatus(options: PriceServiceOptions = {}): Promise
   } catch {
     // Status still works from the snapshot.
   }
-  const book = buildPriceBookData(raw, [], { krogerConfigured: Boolean(options.krogerConfigured) });
-  const priceSources = book.sources.map((source) =>
-    source.id === 'openprices'
-      ? { ...source, detail: 'Community shelf-price observations are checked for your ZIP when prices or the Deals tab load.' }
-      : source,
-  );
-  const priceSourcesWithRefresh = refresh
-    ? priceSources.map((source) =>
-        (source.id === 'bls' || source.id === 'wholefoods' || source.id === 'wegmans') && refresh
-          ? { ...source, detail: `${source.detail ?? ''} ${refresh.note}`.trim() }
-          : source,
-      )
-    : priceSources;
-  return {
-    priceUpdatedAt: raw.generatedAt,
-    priceGeneratedAt: PRICE_SNAPSHOT_RAW.generatedAt,
-    priceCoverage: catalogRealCoverage(raw),
-    priceSources: priceSourcesWithRefresh,
-  };
+  return buildStatus(raw, refresh, Boolean(options.krogerConfigured));
 }
 
 /** Deals endpoint support: observed local price drops (Open Prices) for the selected stores. */
-export async function getDealsForStores(storeIds: string[], zip: string): Promise<{
-  deals: Deal[];
-  local: LocalDealsResult;
-}> {
-  const local = /^\d{5}$/.test(zip)
-    ? await getLocalDeals(zip, storeIds)
-    : { deals: [], ok: false, detail: 'Add a ZIP code to check local shelf prices.' };
+export async function getDealsForStores(
+  storeIds: string[],
+  zip: string,
+): Promise<{ deals: Deal[]; local: LocalDealsResult }> {
+  const local = await localForZip(zip, storeIds);
   return { deals: local.deals, local };
 }
 
 /** Price book from the bundled public snapshot plus live local Open Prices drops. No server needed. */
 export async function getSnapshotPriceBookData(storeIds: string[], zip: string): Promise<PriceBookData> {
-  const local = /^\d{5}$/.test(zip)
-    ? await getLocalDeals(zip, storeIds)
-    : { deals: [], ok: false, detail: 'Add a ZIP code to check local shelf prices.' };
-  return buildPriceBookData(PRICE_SNAPSHOT_RAW, storeIds, {
-    deals: local.deals,
-    fetchedAt: new Date().toISOString(),
-    openPrices: { ok: local.ok, detail: local.detail },
-    krogerConfigured: false,
-  });
+  return buildBook(PRICE_SNAPSHOT_RAW, storeIds, zip, false);
 }
 
 /** Status built from the bundled public snapshot (static hosting has no server refresh). */
@@ -492,16 +502,5 @@ export function getSnapshotPriceStatus(): {
   priceCoverage: { realIngredients: number; estimatedIngredients: number; totalIngredients: number };
   priceSources: PriceSourceStatus[];
 } {
-  const book = buildPriceBookData(PRICE_SNAPSHOT_RAW, [], { krogerConfigured: false });
-  const priceSources = book.sources.map((source) =>
-    source.id === 'openprices'
-      ? { ...source, detail: 'Community shelf-price observations are checked for your ZIP when prices or the Deals tab load.' }
-      : source,
-  );
-  return {
-    priceUpdatedAt: PRICE_SNAPSHOT_RAW.generatedAt,
-    priceGeneratedAt: PRICE_SNAPSHOT_RAW.generatedAt,
-    priceCoverage: catalogRealCoverage(PRICE_SNAPSHOT_RAW),
-    priceSources,
-  };
+  return buildStatus(PRICE_SNAPSHOT_RAW, null, false);
 }
