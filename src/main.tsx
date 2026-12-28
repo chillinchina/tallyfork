@@ -4,8 +4,12 @@ import '@fontsource-variable/fraunces';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/jetbrains-mono';
 import './styles/part1.css';
-import './styles/part2.css';
-import './styles/part3.css';
+import './styles/chunks/part2c1.css';
+import './styles/chunks/part2c2.css';
+import './styles/chunks/part2c3.css';
+import './styles/chunks/part2c4.css';
+import './styles/chunks/part3c1.css';
+import './styles/chunks/part3c2.css';
 import App from './App';
 import { SharedListPage } from './pages/SharedListPage';
 
