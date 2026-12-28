@@ -82,7 +82,7 @@
   .source-table th:nth-child(2),
   .source-table td:nth-child(2) { width: 22%; }
   .source-table th:nth-child(4),
-  .source-table th:nth-child(4) { width: 20%; }
+  .source-table td:nth-child(4) { width: 20%; }
   .source-table tbody tr:nth-child(even) { background: #fcf9f3 !important; }
   .source-store { align-items: flex-start; }
   .shared-page { padding: 26px 24px 60px; }
