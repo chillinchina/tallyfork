@@ -1,0 +1,47 @@
+.odo {
+  --odo-font: "Helvetica Neue", Arial, Helvetica, sans-serif;
+  --odo-weight: 600;
+  --odo-size: 120px;
+  --odo-tracking: -0.05em;
+  --odo-ink: #f7f2eb;
+  --odo-unit: #ff4d3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+/* the digits: each column is a strip of 0–9 seen through a one-digit window */
+.odo__number {
+  display: inline-flex;
+  align-items: flex-start;
+  font-family: var(--odo-font);
+  font-weight: var(--odo-weight);
+  font-size: var(--odo-size);
+  letter-spacing: var(--odo-tracking);
+  line-height: 1;
+  color: var(--odo-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.odo__col { display: inline-block; height: 1em; overflow: hidden; }
+.odo__col[hidden], .odo__sep[hidden], .odo__unit[hidden] { display: none; }
+.odo__strip { display: block; will-change: transform; }
+.odo__strip span { display: block; height: 1em; }
+.odo__sep { display: inline-block; height: 1em; }
+.odo__unit { color: var(--odo-unit); }
+.odo[data-unit-style="superscript"] .odo__unit { font-size: 0.22em; margin: 0.1em 0 0 0.16em; letter-spacing: 0; }
+
+.odo__text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.odo[data-reduced-motion="true"] .odo__strip { will-change: auto; }
