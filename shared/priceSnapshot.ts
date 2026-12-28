@@ -5,7 +5,7 @@
 // Do not edit by hand; re-run the script to refresh.
 
 export const PRICE_SNAPSHOT = {
-  "generatedAt": "2026-12-27T06:00:33.523Z",
+  "generatedAt": "2026-12-28T07:38:43.174Z",
   "bls": {
     "source": "U.S. Bureau of Labor Statistics average price data, via Grocery Charts",
     "url": "https://grocerycharts.com/api",
@@ -141,7 +141,7 @@ export const PRICE_SNAPSHOT = {
   "basket": {
     "source": "ScraperCompany grocery-prices daily panel (Whole Foods Market online, Wegmans in-store)",
     "url": "https://scrapercompany.com/data/grocery-prices",
-    "updatedAt": "2026-12-26",
+    "updatedAt": "2026-12-27",
     "defs": {
       "apples_gala": {
         "description": "Gala apples",
@@ -399,7 +399,7 @@ export const PRICE_SNAPSHOT = {
         "items": {
           "apples_gala": {
             "median": 6.15,
-            "stores": 30
+            "stores": 28
           },
           "avocado_hass": {
             "median": 0.99,
@@ -411,7 +411,7 @@ export const PRICE_SNAPSHOT = {
           },
           "baby_wipes": {
             "median": 2.99,
-            "stores": 29
+            "stores": 28
           },
           "bacon_1lb": {
             "median": 6.79,
@@ -435,15 +435,15 @@ export const PRICE_SNAPSHOT = {
           },
           "broccoli": {
             "median": 6.15,
-            "stores": 30
+            "stores": 29
           },
           "butter_salted_1lb": {
             "median": 3.99,
-            "stores": 30
+            "stores": 29
           },
           "canned_black_beans": {
             "median": 1.49,
-            "stores": 30
+            "stores": 29
           },
           "canned_chickpeas": {
             "median": 2.99,
@@ -455,11 +455,11 @@ export const PRICE_SNAPSHOT = {
           },
           "canned_tuna_5oz": {
             "median": 2.49,
-            "stores": 29
+            "stores": 30
           },
           "carrots_2lb": {
             "median": 3.29,
-            "stores": 28
+            "stores": 29
           },
           "cereal_corn_flakes": {
             "median": 3.69,
@@ -471,7 +471,7 @@ export const PRICE_SNAPSHOT = {
           },
           "chicken_breast_boneless": {
             "median": 13.21,
-            "stores": 30
+            "stores": 29
           },
           "chicken_broth_32oz": {
             "median": 3.74,
@@ -482,11 +482,11 @@ export const PRICE_SNAPSHOT = {
             "stores": 30
           },
           "coffee_ground_medium": {
-            "median": 14.24,
-            "stores": 30
+            "median": 13.99,
+            "stores": 29
           },
           "cream_cheese_8oz": {
-            "median": 2.54,
+            "median": 2.59,
             "stores": 30
           },
           "cucumber": {
@@ -495,7 +495,7 @@ export const PRICE_SNAPSHOT = {
           },
           "diapers_size_4": {
             "median": 19.99,
-            "stores": 29
+            "stores": 28
           },
           "dish_soap": {
             "median": 3.29,
@@ -507,7 +507,7 @@ export const PRICE_SNAPSHOT = {
           },
           "eggs_large_18": {
             "median": 5.79,
-            "stores": 30
+            "stores": 29
           },
           "flour_all_purpose_5lb": {
             "median": 3.49,
@@ -527,7 +527,7 @@ export const PRICE_SNAPSHOT = {
           },
           "frozen_peas": {
             "median": 2.49,
-            "stores": 29
+            "stores": 28
           },
           "frozen_pizza_cheese": {
             "median": 4.89,
@@ -539,27 +539,27 @@ export const PRICE_SNAPSHOT = {
           },
           "hot_dogs_beef": {
             "median": 7.49,
-            "stores": 22
+            "stores": 18
           },
           "ice_cream_vanilla": {
             "median": 4.69,
-            "stores": 30
+            "stores": 29
           },
           "ketchup_20oz": {
             "median": 3.29,
             "stores": 30
           },
           "laundry_detergent": {
-            "median": 12.29,
+            "median": 12.54,
             "stores": 30
           },
           "lemons": {
             "median": 0.89,
-            "stores": 30
+            "stores": 29
           },
           "lettuce_romaine": {
             "median": 3.39,
-            "stores": 30
+            "stores": 29
           },
           "mac_and_cheese_box": {
             "median": 0.89,
@@ -571,7 +571,7 @@ export const PRICE_SNAPSHOT = {
           },
           "milk_2pct_1gal": {
             "median": 5.69,
-            "stores": 30
+            "stores": 29
           },
           "milk_whole_1gal": {
             "median": 5.69,
@@ -579,7 +579,7 @@ export const PRICE_SNAPSHOT = {
           },
           "mozzarella_shredded_8oz": {
             "median": 4.16,
-            "stores": 30
+            "stores": 29
           },
           "oats_rolled_42oz": {
             "median": 8.39,
@@ -591,14 +591,14 @@ export const PRICE_SNAPSHOT = {
           },
           "paper_towels_6": {
             "median": 11.49,
-            "stores": 30
+            "stores": 29
           },
           "pasta_sauce_24oz": {
             "median": 6.99,
-            "stores": 30
+            "stores": 29
           },
           "pasta_spaghetti_1lb": {
-            "median": 1.29,
+            "median": 1.34,
             "stores": 30
           },
           "peanut_butter_16oz": {
@@ -607,7 +607,7 @@ export const PRICE_SNAPSHOT = {
           },
           "potatoes_russet_5lb": {
             "median": 4.99,
-            "stores": 30
+            "stores": 29
           },
           "rice_white_long_2lb": {
             "median": 4.99,
@@ -615,7 +615,7 @@ export const PRICE_SNAPSHOT = {
           },
           "sour_cream_16oz": {
             "median": 2.66,
-            "stores": 30
+            "stores": 29
           },
           "strawberries_1lb": {
             "median": 5.54,
@@ -635,7 +635,7 @@ export const PRICE_SNAPSHOT = {
           },
           "vegetable_oil_48oz": {
             "median": 5.99,
-            "stores": 26
+            "stores": 25
           },
           "yogurt_plain_32oz": {
             "median": 4.79,
@@ -745,7 +745,7 @@ export const PRICE_SNAPSHOT = {
           },
           "diapers_size_4": {
             "median": 9.99,
-            "stores": 106
+            "stores": 105
           },
           "dish_soap": {
             "median": 2.49,
@@ -840,7 +840,7 @@ export const PRICE_SNAPSHOT = {
             "stores": 113
           },
           "onions_yellow_3lb": {
-            "median": 1.49,
+            "median": 1.99,
             "stores": 115
           },
           "paper_towels_6": {
