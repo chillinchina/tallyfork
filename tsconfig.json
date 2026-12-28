@@ -12,6 +12,7 @@
     "isolatedModules": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
+    "allowJs": true,
     "types": ["vite/client"]
   },
   "include": ["src", "shared"]

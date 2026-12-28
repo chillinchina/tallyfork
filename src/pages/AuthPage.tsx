@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
@@ -38,14 +39,30 @@ const PERKS = [
   'A plan you can share as a public link, no sign-in needed to view it',
 ];
 
-export function AuthPage({ onAuthenticated }: { onAuthenticated: (account: AccountRecord) => void }) {
-  const [mode, setMode] = useState<Mode>(initialMode);
+export function AuthPage({
+  onAuthenticated,
+  initialMode: requestedMode,
+  onBack,
+}: {
+  onAuthenticated: (account: AccountRecord) => void;
+  /** Which tab to open on: "signup" or "signin". Defaults to the browser's usual choice. */
+  initialMode?: Mode;
+  /** When given, shows a link back to the public homepage. */
+  onBack?: () => void;
+}) {
+  const [mode, setMode] = useState<Mode>(() => requestedMode ?? initialMode());
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Coming from the homepage moves focus into the card, so keyboard and screen-reader users land here.
+  useEffect(() => {
+    if (onBack) titleRef.current?.focus({ preventScroll: true });
+  }, [onBack]);
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -76,6 +93,12 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (account: Accou
     <div className="auth-page">
       <div className="auth-shell">
         <aside className="auth-brand">
+          {onBack ? (
+            <button type="button" className="auth-back" onClick={onBack}>
+              <ArrowLeft size={15} aria-hidden="true" />
+              Back to home
+            </button>
+          ) : null}
           <Logo onDark />
           <p className="auth-tagline">Meal plans that add up.</p>
           <h1>
@@ -103,7 +126,9 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (account: Accou
 
         <section className="auth-card" aria-labelledby="auth-title">
           <div className="eyebrow">{mode === 'signup' ? 'Step 1 of 2 · Create your account' : 'Welcome back'}</div>
-          <h2 id="auth-title">{mode === 'signup' ? 'Make your Tallyfork account' : 'Sign in to Tallyfork'}</h2>
+          <h2 id="auth-title" ref={titleRef} tabIndex={-1}>
+            {mode === 'signup' ? 'Make your Tallyfork account' : 'Sign in to Tallyfork'}
+          </h2>
           <p className="auth-sub">
             {mode === 'signup'
               ? 'Sign up first, then answer a short setup survey. Tallyfork uses your answers to build your plan and grocery list.'
@@ -218,7 +243,13 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (account: Accou
               database. Your name, email, and a scrambled (hashed) form of your password are saved on this device only,
               and nothing is sent to us. Use the same browser to sign in again. Shared links still open for anyone
               without an account.
-            </p>
+            </button>
+            {error ? (
+              <div className="inline-alert inline-alert--error auth-error" role="alert">
+                {error}
+              </div>
+            ) : null}
+          </p>
           </div>
 
           <p className="auth-switch">
