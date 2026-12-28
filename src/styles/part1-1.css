@@ -1,0 +1,71 @@
+/* Tallyfork — warm editorial "market receipt" design system */
+
+:root {
+  --cream: #f5f0e5;
+  --cream-deep: #ece4d2;
+  --paper: #fffdf7;
+  --ink: #1f2a22;
+  --ink-soft: #4c564c;
+  --muted: #74786c;
+  --green-900: #172a20;
+  --green-800: #1e3529;
+  --green-700: #274838;
+  --green-600: #35614a;
+  --green-100: #e4efe7;
+  --green-50: #eef5ef;
+  --tomato: #e4572e;
+  --tomato-dark: #c7461f;
+  --tomato-soft: #fbe8e0;
+  --butter: #f2c14e;
+  --butter-soft: #fbf1d4;
+  --amber: #a4620a;
+  --amber-soft: #fdf0d8;
+  --red: #b3261e;
+  --red-soft: #fbe6e2;
+  --blue: #2d5a8c;
+  --blue-soft: #e6eef8;
+  --violet: #6a4a9c;
+  --violet-soft: #efe9f8;
+  --line: #ded6c6;
+  --line-strong: #c8beaa;
+  --shadow-sm: 0 1px 2px rgba(31, 42, 34, 0.06), 0 1px 1px rgba(31, 42, 34, 0.04);
+  --shadow-md: 0 10px 30px -12px rgba(31, 42, 34, 0.22), 0 2px 6px rgba(31, 42, 34, 0.06);
+  --shadow-lg: 0 30px 70px -25px rgba(15, 25, 20, 0.45);
+  --radius: 18px;
+  --font-display: 'Fraunces Variable', Fraunces, Georgia, 'Times New Roman', serif;
+  --font-body: 'DM Sans Variable', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --sidebar-w: 252px;
+  --bottom-nav-h: 66px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background-color: var(--cream);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  fon
