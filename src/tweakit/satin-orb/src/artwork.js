@@ -13,3 +13,4 @@ export function paint(ctx, progress, o) {
       bead(globe(a + 0.28 * sin(2 * b + t), b), 0.55 + light * 0.34, 0.2 + light * 0.8, j % 2 ? o.ink : o.accent);
     }
   }
+}
