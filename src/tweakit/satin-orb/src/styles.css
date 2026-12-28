@@ -1,0 +1,62 @@
+:where(.satin-orb-mount) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+.tw-satin-orb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: auto;
+  color: var(--indicator-ink);
+}
+.tw-satin-orb canvas {
+  display: block;
+  width: var(--indicator-width);
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.satin-orb-mount > .tw-satin-orb {
+  max-width: 96cqw;
+  max-height: 96cqh;
+  overflow: auto;
+}
+.satin-orb-mount > .tw-satin-orb canvas {
+  width: auto;
+  height: min(var(--indicator-width), 92cqw, 88cqh);
+  min-height: 24px;
+}
+
+/* The caption can be wider than the canvas. Wrap only at the host boundary. */
+.tw-satin-orb :is(.indicator-readout, .indicator-fallback) {
+  max-width: 100%;
+  min-width: 0;
+  flex: none;
+  overflow-wrap: anywhere;
+  color: var(--orb-label-color);
+  font: 600 var(--orb-label-size)/1.2 ui-monospace, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+.tw-satin-orb .indicator-readout {
+  margin-top: var(--orb-label-gap);
+}
+.satin-orb-mount > .tw-satin-orb .indicator-readout {
+  margin-top: min(var(--orb-label-gap), 25cqh);
+}
+.tw-satin-orb .indicator-fallback,
+.tw-satin-orb[data-text-fallback] :is(canvas, .indicator-readout) {
+  display: none;
+}
+.tw-satin-orb[data-text-fallback] .indicator-fallback {
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
