@@ -234,7 +234,6 @@ export function mountElasticImageTrail(host, input = {}) {
       card.image.style.borderRadius = `${options.corners * fit}px`;
       const stretch = clamp(card.stretch, .8, 1.8), squash = 1 / Math.sqrt(stretch);
       const scale = clamp(card.scale, .2, 1.1), axis = card.axis * radians, angle = (card.tilt - card.axis) * radians;
-      const ca = Math.cos(axis), sa = Math.sin(axis), cb = Math.cos(angle), sb = Math.sin(angle);
       const a = (ca * stretch * cb - sa * squash * sb) * scale;
       const b = (sa * stretch * cb + ca * squash * sb) * scale;
       const c = (-ca * stretch * sb - sa * squash * cb) * scale;
