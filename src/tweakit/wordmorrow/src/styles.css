@@ -1,0 +1,6 @@
+@import "./text-fonts/library.css";
+
+.wordmorrow{position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;background:transparent;color:var(--wm-ink);font-family:var(--wm-font);font-size:var(--wm-size);font-weight:var(--wm-weight)}
+.wordmorrow:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.wordmorrow .wm__text{display:block;position:relative;box-sizing:border-box;flex:none;min-width:0;width:100%;margin:0;padding:0;border:0;background:transparent;font:inherit;line-height:var(--wm-leading);letter-spacing:var(--wm-tracking);text-align:var(--wm-align);white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;cursor:text}
+.wordmorrow .wm__word{display:inline-block;white-space:pre;transform-origin:center center;vertical-align:baseline}
