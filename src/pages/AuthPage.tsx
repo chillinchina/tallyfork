@@ -243,13 +243,7 @@ export function AuthPage({
               database. Your name, email, and a scrambled (hashed) form of your password are saved on this device only,
               and nothing is sent to us. Use the same browser to sign in again. Shared links still open for anyone
               without an account.
-            </button>
-            {error ? (
-              <div className="inline-alert inline-alert--error auth-error" role="alert">
-                {error}
-              </div>
-            ) : null}
-          </p>
+            </p>
           </div>
 
           <p className="auth-switch">
