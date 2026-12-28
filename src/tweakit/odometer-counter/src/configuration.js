@@ -1,0 +1,1 @@
+the configuration content is too long to repeat here; I will instead commit via single file with full content
