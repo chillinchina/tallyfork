@@ -65,8 +65,10 @@ import {
   setStorageNamespace,
 } from './lib/storage';
 import { AuthPage } from './pages/AuthPage';
+import { HomePage } from './pages/HomePage';
 import { SetupWizard, type WizardResult } from './components/SetupWizard';
 import { cx, DataBadge, Logo } from './components/Ui';
+import { SatinOrbLoader } from './components/Effects';
 import { StorePicker } from './components/StorePicker';
 import { SwapSheet } from './components/SwapSheet';
 import { RecipeSheet } from './components/RecipeSheet';
@@ -137,6 +139,17 @@ function placeLabel(info: NearbyResponse): string {
   return `ZIP ${info.zip}`;
 }
 
+/** Full-screen Satin Orb loader shown while a new plan is written. */
+function PlanBuilder() {
+  return (
+    <div className="plan-builder" role="status" aria-live="polite">
+      <SatinOrbLoader className="plan-builder-orb" />
+      <span className="sr-only">Building your plan…</span>
+      <p className="plan-builder-copy">Writing your recipes and pricing your list.</p>
+    </div>
+  );
+}
+
 function Workspace({
   account,
   onboarded,
@@ -155,6 +168,7 @@ function Workspace({
   const [checked, setChecked] = useState<Record<string, boolean>>(initial.checked);
   const [needsSetup, setNeedsSetup] = useState(!onboarded);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [buildingPlan, setBuildingPlan] = useState(false);
   const [tab, setTab] = useState<TabId>(initialTabFromPath);
   const [status, setStatus] = useState<SourcesStatus | null>(null);
   const [priceBook, setPriceBook] = useState<PriceBookData | null>(null);
@@ -172,6 +186,15 @@ function Workspace({
     toastIdRef.current += 1;
     setToast({ id: toastIdRef.current, tone, text });
   }, []);
+
+  // Drop a pending plan-build handoff if this workspace goes away first.
+  const buildTimerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (buildTimerRef.current !== null) window.clearTimeout(buildTimerRef.current);
+    },
+    [],
+  );
 
   // -------------------------------------------------------------------------
   // Planner evaluation
@@ -596,7 +619,7 @@ function Workspace({
   );
 
   /** Both the first setup survey and the "Make new plan" survey finish here. */
-  const handleWizardComplete = useCallback(
+  const finishWizard = useCallback(
     (result: WizardResult) => {
       const nextSettings = sanitizeSettings(result.settings);
       const validStores = result.storeIds.filter((id) => STORE_IDS.includes(id));
@@ -637,6 +660,25 @@ function Workspace({
       );
     },
     [account.id, account.name, needsSetup, notify],
+  );
+
+  /**
+   * The survey hands off to the Satin Orb loader for a moment while the plan is written,
+   * so the step from questions to kitchen reads as one motion.
+   */
+  const handleWizardComplete = useCallback(
+    (result: WizardResult) => {
+      setWizardOpen(false);
+      setBuildingPlan(true);
+      if (buildTimerRef.current !== null) window.clearTimeout(buildTimerRef.current);
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      buildTimerRef.current = window.setTimeout(() => {
+        buildTimerRef.current = null;
+        finishWizard(result);
+        setBuildingPlan(false);
+      }, reduceMotion ? 450 : 950);
+    },
+    [finishWizard],
   );
 
   const handleSignOut = () => {
@@ -794,15 +836,19 @@ function Workspace({
   if (needsSetup) {
     return (
       <>
-        <SetupWizard
-          mode="signup"
-          accountName={account.name.split(' ')[0]}
-          initialSettings={settings}
-          initialStores={storeIds}
-          initialZipInfo={zipInfo}
-          onComplete={handleWizardComplete}
-          onCancel={handleSignOut}
-        />
+        {buildingPlan ? (
+          <PlanBuilder />
+        ) : (
+          <SetupWizard
+            mode="signup"
+            accountName={account.name.split(' ')[0]}
+            initialSettings={settings}
+            initialStores={storeIds}
+            initialZipInfo={zipInfo}
+            onComplete={handleWizardComplete}
+            onCancel={handleSignOut}
+          />
+        )}
         {toastNode}
       </>
     );
@@ -1032,33 +1078,83 @@ function Workspace({
       ) : null}
 
       {toastNode}
+      {buildingPlan ? <PlanBuilder /> : null}
     </div>
   );
 }
 
+type GateView = 'home' | 'signup' | 'signin';
+type Session = { account: AccountRecord; onboarded: boolean };
+
+/** The sign-in / sign-up view lives in history state, so Back and refresh behave as visitors expect. */
+function readGate(): GateView {
+  const state = window.history.state as { tfGate?: unknown } | null;
+  return state?.tfGate === 'signup' || state?.tfGate === 'signin' ? state.tfGate : 'home';
+}
+
 /**
  * Entry gate: shared list links never reach this component (see main.tsx).
- * The main app needs an account: sign up, finish the setup survey, then cook.
+ * Signed-out visitors land on the public homepage, then choose Sign in or Get started.
+ * After sign-up they finish the setup survey, then cook.
  */
 export default function App() {
-  const [session, setSession] = useState<{ account: AccountRecord; onboarded: boolean } | null | undefined>(undefined);
+  const [initialSession] = useState<Session | null>(() => loadSession());
+  const [session, setSession] = useState<Session | null>(initialSession);
+  // Signed-in visitors skip the opening orb and go straight to their kitchen.
+  const [bootDone, setBootDone] = useState(initialSession !== null);
+  const [gate, setGateState] = useState<GateView>(readGate);
 
   useEffect(() => {
-    setSession(loadSession());
+    if (initialSession !== null) return;
+    // The Satin Orb opening screen holds for a beat so the start of the homepage feels deliberate.
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => setBootDone(true), reduceMotion ? 300 : 900);
+    return () => window.clearTimeout(timer);
+  }, [initialSession]);
+
+  useEffect(() => {
+    const onPop = () => setGateState(readGate());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  if (session === undefined) {
+  useEffect(() => {
+    if (gate === 'home' && session === null) window.scrollTo(0, 0);
+  }, [gate, session]);
+
+  const openGate = useCallback((next: Exclude<GateView, 'home'>) => {
+    setGateState(next);
+    window.history.pushState({ tfGate: next }, '');
+  }, []);
+
+  const goHome = useCallback(() => {
+    setGateState('home');
+    window.history.replaceState(null, '');
+  }, []);
+
+  const leaveAuth = useCallback(() => {
+    if ((window.history.state as { tfGate?: unknown } | null)?.tfGate) window.history.back();
+    else goHome();
+  }, [goHome]);
+
+  if (!session && !bootDone) {
     return (
-      <div className="boot-screen" role="status">
-        <Logo />
-        <p>Opening your kitchen…</p>
+      <div className="boot-screen" role="status" aria-live="polite">
+        <SatinOrbLoader label="Opening your kitchen" size={260} className="boot-orb" />
+        <span className="sr-only">Opening your kitchen…</span>
       </div>
     );
   }
 
   if (!session) {
+    if (gate === 'home') {
+      return <HomePage onSignUp={() => openGate('signup')} onSignIn={() => openGate('signin')} />;
+    }
     return (
       <AuthPage
+        key={gate}
+        initialMode={gate}
+        onBack={leaveAuth}
         onAuthenticated={(account) => setSession({ account, onboarded: isOnboarded(account.id) })}
       />
     );
@@ -1069,7 +1165,10 @@ export default function App() {
       key={session.account.id}
       account={session.account}
       onboarded={session.onboarded}
-      onSignOut={() => setSession(null)}
+      onSignOut={() => {
+        goHome();
+        setSession(null);
+      }}
     />
   );
 }
