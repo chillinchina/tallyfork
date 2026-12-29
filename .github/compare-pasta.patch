@@ -1,0 +1,163 @@
+diff --git a/public/compare/CREDITS.txt b/public/compare/CREDITS.txt
+new file mode 100644
+index 0000000..26acc75
+--- /dev/null
++++ b/public/compare/CREDITS.txt
+@@ -0,0 +1,7 @@
++Tallyfork Compare foods photos (public/compare/*.jpg)
++====================================================
++
++Two photos, sloppy_pasta and good_pasta, show the Before and After sides of
++the Compare foods panel on the homepage. Both are 640 x 440 pixels and were
++generated for Tallyfork with an AI image generator, like the dish photos in
++public/recipes.
+diff --git a/src/components/Effects.tsx b/src/components/Effects.tsx
+index 436c068..42afac9 100644
+--- a/src/components/Effects.tsx
++++ b/src/components/Effects.tsx
+@@ -72,6 +72,12 @@ function dishUrl(photo: Recipe['picture']): string {
+   return new URL(recipePhotoUrl(photo), document.baseURI).href;
+ }
+ 
++/** Absolute URL for a Compare foods photo in public/recipes or public/compare. */
++function compareUrl(photo: string, dir: 'recipes' | 'compare' = 'recipes'): string {
++  const base = import.meta.env.BASE_URL || '/';
++  return new URL(`${base}${dir}/${photo}.jpg`, document.baseURI).href;
++}
++
+ // ---------------------------------------------------------------------------
+ // 1. Satin Orb — loading and status indicator
+ // ---------------------------------------------------------------------------
+@@ -123,7 +129,7 @@ export function CountUp({ value }: { value: number }) {
+ // 4. Before / After Compare — compare two dishes
+ // ---------------------------------------------------------------------------
+ 
+-type CompareDish = EffectDish & { label: string };
++type CompareDish = { photo: string; alt: string; label: string; dir?: 'recipes' | 'compare' };
+ 
+ export function FoodCompare({
+   before,
+@@ -141,8 +147,8 @@ export function FoodCompare({
+         // Let the stage keep its 8:5 ratio at any width instead of a fixed 780 × 520 box.
+         frameWidth: null,
+         frameHeight: null,
+-        before: { ...compareOptions.before, src: dishUrl(before.photo), alt: before.alt, label: before.label },
+-        after: { ...compareOptions.after, src: dishUrl(after.photo), alt: after.alt, label: after.label },
++        before: { ...compareOptions.before, src: compareUrl(before.photo, before.dir), alt: before.alt, label: before.label },
++        after: { ...compareOptions.after, src: compareUrl(after.photo, after.dir), alt: after.alt, label: after.label },
+       }),
+     [before.photo, before.alt, before.label, after.photo, after.alt, after.label],
+   );
+diff --git a/src/pages/HomePage.tsx b/src/pages/HomePage.tsx
+index bb4d977..167bd6c 100644
+--- a/src/pages/HomePage.tsx
++++ b/src/pages/HomePage.tsx
+@@ -94,13 +94,17 @@ const TRAIL_DISHES: EffectDish[] = [
+   { photo: 'curry', alt: 'Chickpea and vegetable curry with rice and flatbread' },
+ ];
+ 
+-const BEFORE_ID = 'oven_fish_chips';
++// Compare foods: a sloppy pasta dinner priced as Spaghetti with Turkey Meat Sauce,
++// swapped for a good pasta priced as Creamy Tomato Spinach Pasta.
++const BEFORE_ID = 'turkey_meat_sauce_spaghetti';
+ const AFTER_ID = 'creamy_tomato_spinach_pasta';
+ const SWAP_FROM_ID = 'sheet_pan_lemon_chicken';
+ const SWAP_TO_ID = 'creamy_tomato_spinach_pasta';
+ 
+-const BEFORE_ALT = 'Breaded fish fillets with potato wedges, lemon, and tartar sauce on a sheet pan';
+-const AFTER_ALT = 'Spaghetti in tomato sauce with fresh basil and parmesan in a bowl';
++const BEFORE_NAME = 'Sloppy pasta';
++const AFTER_NAME = 'Good pasta';
++const BEFORE_ALT = 'Overcooked spaghetti clumped in a thin tomato sauce in a plain white bowl';
++const AFTER_ALT = 'Creamy tomato spinach penne with fresh basil and parmesan in a white bowl';
+ 
+ const STORE_SPOTLIGHT = ['heb', 'whole_foods', 'trader_joes', 'target', 'sprouts'];
+ 
+@@ -538,11 +542,11 @@ export function HomePage({ onSignUp, onSignIn }: HomePageProps) {
+                   <MousePointer2 size={13} aria-hidden="true" />
+                   Compare foods
+                 </p>
+-                <h2 id="home-compare-title">Two dinners. Drag to compare.</h2>
++                <h2 id="home-compare-title">Sloppy pasta. Good pasta. Drag to compare.</h2>
+               </div>
+               <p className="home-head-sub">
+-                Same plate, same plan slot, very different price. Slide the golden handle to see what changes when
+-                Tallyfork swaps one dinner for a cheaper one that fits your filters.
++                Same plan slot, a much better dinner for less. Slide the golden handle to see what changes when
++                Tallyfork swaps a sloppy pasta for a good one that fits your filters.
+               </p>
+             </div>
+ 
+@@ -550,14 +554,16 @@ export function HomePage({ onSignUp, onSignIn }: HomePageProps) {
+               <div className="home-compare-stage">
+                 <FoodCompare
+                   before={{
+-                    photo: 'fish_chips',
++                    photo: 'sloppy_pasta',
++                    dir: 'compare',
+                     alt: BEFORE_ALT,
+-                    label: recipeName(BEFORE_ID),
++                    label: BEFORE_NAME,
+                   }}
+                   after={{
+-                    photo: 'pasta_toss',
++                    photo: 'good_pasta',
++                    dir: 'compare',
+                     alt: AFTER_ALT,
+-                    label: recipeName(AFTER_ID),
++                    label: AFTER_NAME,
+                   }}
+                 />
+                 <span className="home-compare-tag home-compare-tag--before" aria-hidden="true">
+@@ -571,7 +577,7 @@ export function HomePage({ onSignUp, onSignIn }: HomePageProps) {
+               <div className="home-compare-side">
+                 <div className="home-compare-dish home-compare-dish--before">
+                   <span className="home-compare-step">Before</span>
+-                  <strong>{recipeName(BEFORE_ID)}</strong>
++                  <strong>{BEFORE_NAME}</strong>
+                   <span className="home-compare-cost">
+                     {money(beforeCost)} <small>a serving</small>
+                   </span>
+@@ -581,7 +587,7 @@ export function HomePage({ onSignUp, onSignIn }: HomePageProps) {
+                 </div>
+                 <div className="home-compare-dish home-compare-dish--after">
+                   <span className="home-compare-step">After</span>
+-                  <strong>{recipeName(AFTER_ID)}</strong>
++                  <strong>{AFTER_NAME}</strong>
+                   <span className="home-compare-cost">
+                     {money(afterCost)} <small>a serving</small>
+                   </span>
+@@ -608,8 +614,9 @@ export function HomePage({ onSignUp, onSignIn }: HomePageProps) {
+               </div>
+             </div>
+             <p className="home-compare-fine">
+-              Cost per serving for a default pick of stores, from the same public price snapshot the planner uses. Your
+-              plan is priced for your ZIP code and your stores.
++              Cost per serving for a default pick of stores, from the same public price snapshot the planner uses. The
++              sloppy pasta is priced as Spaghetti with Turkey Meat Sauce and the good pasta as Creamy Tomato Spinach
++              Pasta. Your plan is priced for your ZIP code and your stores.
+             </p>
+           </div>
+         </section>
+diff --git a/src/tweakit/before-after-compare/before-after-compare.options.js b/src/tweakit/before-after-compare/before-after-compare.options.js
+index f6ecd17..4f1b8b5 100644
+--- a/src/tweakit/before-after-compare/before-after-compare.options.js
++++ b/src/tweakit/before-after-compare/before-after-compare.options.js
+@@ -10,8 +10,8 @@ import { beforeAfterCompareConfigurationContract as contract } from "./src/confi
+ // Tallyfork: the placeholder files are removed. The slots point at dish photos in
+ // public/recipes; the site wrapper passes base-aware absolute URLs at mount.
+ const images = {
+-  "beforeUrl": "/recipes/fish_chips.jpg",
+-  "afterUrl": "/recipes/pasta_toss.jpg",
++  "beforeUrl": "/compare/sloppy_pasta.jpg",
++  "afterUrl": "/compare/good_pasta.jpg",
+ };
+ 
+ const saved = {
+@@ -59,4 +59,4 @@ const configured = contract.normalize(values);
+ if (typeof document !== "undefined") for (const key of Object.keys(images)) {
+   if (!key.split(".").reduce((value, part) => value?.[part], configured)) console.warn(`${key}: this image path is not supported, so the slot shows its built-in placeholder. Use a path such as "/images/hero.jpg" or an http(s) URL.`);
+ }
+-export default contract.toRuntimeOptions(configured);
+\ No newline at end of file
++export default contract.toRuntimeOptions(configured);

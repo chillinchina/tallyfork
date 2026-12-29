@@ -1,0 +1,44 @@
+name: Import Compare foods photos
+
+# One-time helper: adds the sloppy pasta and good pasta Compare foods photos,
+# applies the matching code patch, and removes this workflow and the patch.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/compare-pasta.patch
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and crop the pasta photos
+        run: |
+          mkdir -p public/compare
+          curl -fsSL -o /tmp/sloppy_raw.jpg "https://www.codebuff.com/api/v1/generate-image/7f046af5-28e1-40ac-80dc-71a6471edb79.jpg"
+          curl -fsSL -o /tmp/good_raw.jpg "https://www.codebuff.com/api/v1/generate-image/6b2e1d54-7492-4992-a6b3-ce4335b1d1ae.jpg"
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -y -loglevel error -i /tmp/sloppy_raw.jpg -vf "scale=-1:440,crop=640:440" -q:v 12 public/compare/sloppy_pasta.jpg
+          ffmpeg -y -loglevel error -i /tmp/good_raw.jpg -vf "scale=-1:440,crop=640:440" -q:v 12 public/compare/good_pasta.jpg
+          file public/compare/sloppy_pasta.jpg public/compare/good_pasta.jpg
+      - name: Apply the code patch and commit
+        run: |
+          git apply --verbose .github/compare-pasta.patch
+          git rm -q .github/compare-pasta.patch
+          rm -f .github/workflows/import-compare-pasta.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Make Compare foods a sloppy pasta and a good pasta"
+          git push
