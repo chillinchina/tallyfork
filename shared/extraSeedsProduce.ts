@@ -179,14 +179,21 @@ export const FRESH_PRODUCE: ProduceSeed[] = [
     size: 3,
     price: 3.49,
     names: [
-      'Beefsteak tomatoes', 'Cherry tomatoes', 'Grape tomatoes', 'Roma tomatoes', 'Plum tomatoes',
+      'Beefsteak tomatoes', 'Roma tomatoes', 'Plum tomatoes',
       'Campari tomatoes', 'Kumato tomatoes', 'Heirloom tomatoes', 'Brandywine tomatoes', 'Cherokee Purple tomatoes',
       'Green Zebra tomatoes', 'Mortgage Lifter tomatoes', 'Black Krim tomatoes', 'San Marzano tomatoes', 'Amish Paste tomatoes',
-      'Yellow Pear tomatoes', 'Sungold tomatoes', 'Sweet 100 tomatoes', 'Early Girl tomatoes', 'Better Boy tomatoes',
+      'Early Girl tomatoes', 'Better Boy tomatoes',
       'Big Boy tomatoes', 'Celebrity tomatoes', 'Lemon Boy tomatoes', 'Pineapple tomatoes', 'Kellogg\'s Breakfast tomatoes',
       'Ozark Pink tomatoes', 'German Johnson tomatoes', 'Paul Robeson tomatoes', 'Aunt Ruby\'s German Green tomatoes', 'Mr. Stripey tomatoes',
       'Tigerella tomatoes', 'Juliet tomatoes', 'Tomatillos', 'Groundcherries', 'Pepino melons',
     ],
+  },
+  {
+    unit: 'lb',
+    pack: '1 lb pack',
+    size: 1,
+    price: 4.49,
+    names: ['Cherry tomatoes', 'Grape tomatoes', 'Yellow Pear tomatoes', 'Sungold tomatoes', 'Sweet 100 tomatoes'],
   },
   {
     unit: 'lb',

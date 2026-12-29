@@ -178,8 +178,9 @@ const SAFE_PHRASES: Array<[RegExp, string]> = [
   [/\boyster mushrooms?\b/g, ' '],
   [/\boyster crackers?\b/g, ' '],
   [/\bcoconut (milk|cream|nectar|sugar|water)\b/g, ' '],
-  [/\b(almond|oat|soy|rice|cashew|hemp|pea|macadamia|flax) (milk|cream)\b/g, ' '],
+  [/\b(almond|oat|soy|rice|cashew|hemp|pea|macadamia|flax)[- ](milk|cream)\b/g, ' '],
   [/\b(peanut|almond|cashew|sunflower seed|sunflower|apple|cocoa|shea) butter\b/g, ' '],
+  [/\bfruit butter\b/g, ' '],
   [/\bbutter (beans?|lettuce|cup squash)\b/g, ' '],
   [/\bbutternut\b/g, ' '],
   [/\bcream of tartar\b/g, ' '],
@@ -221,12 +222,12 @@ const FISH_WORDS =
 const SHELLFISH_WORDS =
   /\b(shrimp|prawns?|crab|lobster|clams?|mussels?|oysters?|scallops?|squid|calamari|octopus|crawfish|crayfish|langoustine|shellfish)\b/;
 const DAIRY_WORDS =
-  /\b(cheddar|cheeses?|parmesan|parmigiano|mozzarella|ricotta|provolone|gouda|gruyere|brie|camembert|feta|halloumi|paneer|mascarpone|burrata|fontina|havarti|manchego|pecorino|asiago|romano|muenster|colby|monterey jack|pepper jack|sour cream|yogurt|skyr|kefir|butter|buttermilk|quark|neufchatel|fromage|creme fraiche|crema|clotted cream|double cream|whipping cream|heavy cream|half-and-half|ice cream|gelato|cheesecake|mac and cheese|macaroni and cheese|alfredo|carbonara|queso|nacho cheese|cream|milk|white chocolate)\b/;
+  /\b(cheddar|cheeses?|creamed|parmesan|parmigiano|mozzarella|ricotta|provolone|gouda|gruyere|brie|camembert|feta|halloumi|paneer|mascarpone|burrata|fontina|havarti|manchego|pecorino|asiago|romano|muenster|colby|monterey jack|pepper jack|sour cream|yogurt|skyr|kefir|butter|buttermilk|quark|neufchatel|fromage|creme fraiche|crema|clotted cream|double cream|whipping cream|heavy cream|half-and-half|ice cream|gelato|cheesecake|mac and cheese|macaroni and cheese|alfredo|carbonara|queso|nacho cheese|cream|milk|white chocolate)\b/;
 const EGG_WORDS = /\b(eggs?|mayonnaise|mayo|aioli|meringues?|custard|eggnog|frittata|quiche|omelet|omelette)\b/;
 const HONEY_WORDS = /\bhoney\b/;
 const PEANUT_WORDS = /\bpeanuts?\b/;
 const TREE_NUT_WORDS =
-  /\b(almonds?|cashews?|walnuts?|pecans?|pistachios?|hazelnuts?|macadamias?|brazil nuts?|pine nuts?|praline|marzipan|frangipane)\b/;
+  /\b(almonds?|cashews?|walnuts?|pecans?|pistachios?|hazelnuts?|macadamias?|brazil nuts?|pine nuts?|praline|marzipan|frangipane|nuts?)\b/;
 const SESAME_WORDS = /\b(sesame|tahini|benne)\b/;
 const SOY_WORDS =
   /\b(soy|soya|soybeans?|tofu|tempeh|edamame|miso|tamari|teriyaki|hoisin|gochujang|doenjang|ssamjang|doubanjiang|soy curls|textured vegetable protein)\b/;
@@ -296,10 +297,13 @@ function inferTags(name: string): { groups: IngredientGroup[]; allergens: Allerg
     allergens.add('eggs');
   }
   if (HONEY_WORDS.test(text)) groups.add('honey');
-  if (PEANUT_WORDS.test(text)) allergens.add('peanuts');
-  if (TREE_NUT_WORDS.test(text)) allergens.add('tree_nuts');
-  if (SESAME_WORDS.test(text)) allergens.add('sesame');
-  if (SOY_WORDS.test(text)) allergens.add('soy');
+  // Allergen checks run on the full name: stripping "peanut butter" or "soy milk" as a
+  // dairy-safe phrase must never hide the nut or soy allergen.
+  if (PEANUT_WORDS.test(original)) allergens.add('peanuts');
+  // Bambara nuts are legumes, not tree nuts; every other bare "nut" name is tagged.
+  if (TREE_NUT_WORDS.test(original.replace(/\bbambara nuts?\b/g, ' '))) allergens.add('tree_nuts');
+  if (/\bhummus\b/.test(original) || SESAME_WORDS.test(original)) allergens.add('sesame');
+  if (SOY_WORDS.test(original)) allergens.add('soy');
   let glutenText = original;
   for (const pattern of GLUTEN_FREE_PHRASES) glutenText = glutenText.replace(pattern, ' ');
   if (!/gluten[- ]free/.test(original) && GLUTEN_WORDS.test(glutenText)) allergens.add('gluten');
@@ -356,7 +360,17 @@ class CatalogBuilder {
 
   add(name: string, spec: Spec): void {
     if (this.full) return;
-    const clean = name.replace(/\s+/g, ' ').trim();
+    let clean = name.replace(/\s+/g, ' ').trim();
+    // Collapse doubled words from list joins ("American cheese cheese") and echoed flavors
+    // ("Coconut coconut-milk yogurt"), while keeping real doubled names like "Mahi Mahi".
+    for (let pass = 0; pass < 3; pass += 1) {
+      const next = clean
+        .replace(/\b(mahi|mahi-mahi)\s+\1\b/gi, '$1')
+        .replace(/\b([A-Za-z]+)\s+\1(-[A-Za-z]+)/gi, '$1$2')
+        .replace(/\b([A-Za-z]+)\s+\1\b/gi, '$1');
+      if (next === clean) break;
+      clean = next;
+    }
     if (!clean || /\?|\bTODO\b/.test(clean)) return;
     const nameKey = clean.toLowerCase();
     if (this.names.has(nameKey)) return;
@@ -367,9 +381,14 @@ class CatalogBuilder {
       id = `${baseId}_${suffix}`;
       suffix += 1;
     }
-    const inferred = spec.literal ? { groups: spec.groups ?? ['plant'], allergens: spec.allergens ?? [] } : inferTags(clean);
-    const groups = new Set<IngredientGroup>(spec.groups ?? inferred.groups);
-    const allergens = new Set<Allergen>([...(spec.allergens ?? []), ...(spec.literal ? [] : inferred.allergens)]);
+    const inferred = inferTags(clean);
+    // `literal` overrides the food group (plant-based cheese stays plant), but nut, sesame,
+    // soy and gluten allergens always come from the name so they can never be dropped.
+    const groups = new Set<IngredientGroup>(spec.literal ? spec.groups ?? ['plant'] : spec.groups ?? inferred.groups);
+    const inferredAllergens = spec.literal
+      ? inferred.allergens.filter((allergen) => allergen === 'peanuts' || allergen === 'tree_nuts' || allergen === 'sesame' || allergen === 'soy' || allergen === 'gluten')
+      : inferred.allergens;
+    const allergens = new Set<Allergen>([...(spec.allergens ?? []), ...inferredAllergens]);
     if (groups.size === 0) groups.add('plant');
     if (groups.has('dairy')) allergens.add('milk');
     if (groups.has('egg')) allergens.add('eggs');
@@ -762,7 +781,6 @@ export function buildExtraIngredients(reserved: CatalogReservations): Ingredient
     b.add(`${capSource} honey`, { section: 'Pantry', unit: 'oz', pack: '12 oz jar', size: 12, price: 8.49 });
     b.add(`Raw ${source} honey`, { section: 'Pantry', unit: 'oz', pack: '12 oz jar', size: 12, price: 10.49 });
     b.add(`Organic ${source} honey`, { section: 'Pantry', unit: 'oz', pack: '12 oz jar', size: 12, price: 11.49 });
-    void capSource;
   }
   for (const fruit of JAM_FRUITS) {
     b.add(`${fruit} jam`, { section: 'Pantry', unit: 'tbsp', pack: '12 oz jar (about 20 tbsp)', size: 20, price: 4.49 });

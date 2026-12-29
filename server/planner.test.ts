@@ -124,6 +124,24 @@ test('catalogs are valid: 91 staples + 20,000 generated ingredients, 50+ recipes
   assert.equal(new Set(INGREDIENTS.map((ingredient) => ingredient.id)).size, INGREDIENTS.length, 'ingredient ids are unique');
   assert.equal(new Set(INGREDIENTS.map((ingredient) => ingredient.name.toLowerCase())).size, INGREDIENTS.length, 'ingredient names are unique');
   assert.ok(INGREDIENTS.every((ingredient) => ingredient.name.length >= 2 && ingredient.basePrice > 0 && ingredient.basePackSize > 0));
+  // Allergens follow the full ingredient name, including the generated catalog.
+  const hasAllergen = (name: RegExp, allergen: string) => {
+    const matches = INGREDIENTS.filter((ingredient) => name.test(ingredient.name));
+    assert.ok(matches.length > 0, `expected some catalog items to match ${name}`);
+    for (const ingredient of matches) {
+      assert.ok(ingredient.allergens.includes(allergen as never), `${ingredient.name} must carry ${allergen}`);
+    }
+  };
+  hasAllergen(/\bpeanut/i, 'peanuts');
+  hasAllergen(/\b(almond|cashew|walnut|pecan|pistachio|hazelnut|macadamia)s?\b/i, 'tree_nuts');
+  hasAllergen(/\bhummus\b/i, 'sesame');
+  hasAllergen(/\bsoy\b/i, 'soy');
+  hasAllergen(/\bcreamed\b/i, 'milk');
+  for (const ingredient of INGREDIENTS.filter((item) => /fruit butter/i.test(item.name))) {
+    assert.ok(!ingredient.allergens.includes('milk'), `${ingredient.name} is not dairy`);
+  }
+  // The original hand-written catalog data is unchanged.
+  assert.ok(INGREDIENTS.every((ingredient) => /\b(\w+)\s+\1\b/i.test(ingredient.name) === false), 'no doubled words in ingredient names');
   assert.ok(RECIPES.length >= 50);
   for (const recipe of RECIPES) {
     for (const item of recipe.ingredients) {

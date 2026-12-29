@@ -238,7 +238,9 @@ function sideLabel(c: CookCtx): string {
 }
 
 function sideLower(c: CookCtx): string {
-  return firstLower(sideLabel(c));
+  if (c.side) return lowerLabel(c.side.id);
+  if (c.base) return lowerLabel(c.base.id);
+  return '';
 }
 
 function vegLabel(c: CookCtx): string {
@@ -246,7 +248,7 @@ function vegLabel(c: CookCtx): string {
 }
 
 function vegLower(c: CookCtx): string {
-  return firstLower(vegLabel(c));
+  return c.veg ? lowerLabel(c.veg.id) : '';
 }
 
 /** "1½ cups of vegetable broth" style text for a canonical-unit quantity. */
@@ -262,6 +264,11 @@ function liquidText(id: string, qty: number): string {
 
 function heroShort(c: CookCtx): string {
   return lowerLabel(c.heroId);
+}
+
+/** Hero cooking cues start with "until"; drop it where the sentence already says when/until. */
+function cleanCue(cue: string): string {
+  return cue.replace(/^until\s+/i, '').replace(/\.$/, '');
 }
 
 function isRawSide(c: CookCtx): boolean {
@@ -443,7 +450,7 @@ const writers: Partial<Record<PhaseKey, PhaseWriter>> = {
     const f = c.format;
     const temp = f.temp ?? 400;
     const minutes = f.bakeMin ?? 25;
-    const cue = c.hero.bakeCue ?? (c.veg ? 'the vegetables are tender and the edges are golden' : 'the top is golden and the dish is bubbling at the edges');
+    const cue = c.hero.bakeCue ? cleanCue(c.hero.bakeCue) : (c.veg ? 'the vegetables are tender and the edges are golden' : 'the top is golden and the dish is bubbling at the edges');
     if (f.key === 'skewers') {
       return one(
         `Slide the sheet pan into the oven and roast for ${minutes} minutes, turning the skewers once halfway through with tongs so they color evenly. They are done when ${cue} and the edges are lightly charred. If you like extra char, run the pan under the broiler for the last 2 minutes, watching closely.`,
@@ -492,7 +499,7 @@ const writers: Partial<Record<PhaseKey, PhaseWriter>> = {
 
   airFry: (c) => {
     const minutes = c.format.bakeMin ?? 18;
-    const cue = c.hero.bakeCue ?? (c.veg ? 'the vegetables are tender and browned at the edges' : 'everything is golden and crisp at the edges');
+    const cue = c.hero.bakeCue ? cleanCue(c.hero.bakeCue) : (c.veg ? 'the vegetables are tender and browned at the edges' : 'everything is golden and crisp at the edges');
     return one(
       `Toss the ${c.veg ? vegLower(c) : 'vegetables'} in the same bowl as the ${heroShort(c)} so they pick up the seasoning, then put the ${heroShort(c)}${c.veg ? ` and the ${vegLower(c)}` : ''} in the air fryer basket in a single layer; if your basket is small, cook in two batches so the pieces crisp instead of steaming. Slide the basket in and cook for ${minutes} minutes, pulling it out every 5 minutes to shake everything around. They are done when ${cue}.`,
       minutes,
@@ -736,7 +743,7 @@ addWriters({
   },
 
   assembleSandwich: (c) => {
-    const isBread = !c.base || c.base.id === 'bread';
+    const isBread = !c.base || c.base.kind === 'bread';
     const breadWord = isBread ? 'bread slices' : c.base ? c.base.label.toLowerCase() : 'bread';
     const spread = c.kit.sweet ? c.kit.add : `Spread a generous spoonful of the dressing mixture over each ${isBread ? 'slice' : 'bun half'}, right to the edges.`;
     return one(
@@ -1676,8 +1683,8 @@ interface PoolEntry {
 export const GENERATED_QUOTAS: Record<MealKey, number> = {
   breakfast: 1400,
   snack: 150,
-  dinner: 17900,
-  lunch: 550,
+  dinner: 12000,
+  lunch: 6450,
 };
 export const TOTAL_RECIPES = 20000;
 
@@ -1689,7 +1696,9 @@ function kitHas(kit: FlavorKit, id: string): boolean {
 }
 
 function pickBase(format: FormatDef, heroId: string, kit: FlavorKit, vegId: string, key: string): BaseDef | null {
-  const candidates = expandAnchored(format.bases ?? [], EXTRA_BASES_BY_ANCHOR)
+  // Risotto keeps plain rice: the slow-stirred method is written for it, not for pilaf rices.
+  const baseIds = format.key === 'risotto' ? format.bases ?? [] : expandAnchored(format.bases ?? [], EXTRA_BASES_BY_ANCHOR);
+  const candidates = baseIds
     .map((id) => BASES[id])
     .filter((b) => b && b.id !== heroId && b.id !== vegId && !kitHas(kit, b.id) && !kitHas(kit, baseAnchorOf(b.id)));
   if (candidates.length === 0) return null;
@@ -1712,6 +1721,8 @@ function buildPool(mealType: MealType): PoolEntry[] {
         const kit = KIT_BY_ID[kitId];
         if (!kit) continue;
         if (kitHas(kit, heroId) || kitHas(kit, heroAnchorOf(heroId))) continue;
+        // Steaks are sliced and returned at the end; never pick them for a mixed bake.
+        if (format.phases.includes('mixBake') && format.phases.includes('bake') && heroAnchorOf(heroId) === 'flank_steak') continue;
         if (format.liquid && kitHas(kit, format.liquid[0])) continue;
         for (const vegId of sideIds) {
           if (vegId === heroId) continue;

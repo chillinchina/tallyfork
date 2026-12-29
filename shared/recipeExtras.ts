@@ -398,14 +398,14 @@ export const EXTRA_HEROES: ExtraHero[] = [
     'goat_milk_yogurt',
     'Goat-Milk Yogurt',
     'greek_yogurt',
-    1.5,
+    12,
     'Spoon the goat-milk yogurt into a bowl and stir until smooth and creamy.',
   ),
   readyHero(
     'sheep_milk_yogurt',
     'Sheep-Milk Yogurt',
     'greek_yogurt',
-    1.5,
+    12,
     'Spoon the sheep-milk yogurt into a bowl and stir until smooth and creamy.',
   ),
   readyHero(

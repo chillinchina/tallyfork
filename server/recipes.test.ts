@@ -8,11 +8,12 @@ import {
   GENERATED_RECIPES_COUNT,
   RECIPES,
   RECIPE_BY_ID,
+  getRecipeAllergens,
   validateRecipes,
 } from '../shared/recipes';
 import { FORMATS, GENERATED_QUOTAS, GENERATED_RECIPES } from '../shared/recipeGenerator';
 import { ALLERGENS, APPLIANCES, RECIPE_PICTURES } from '../shared/types';
-import { INGREDIENT_BY_ID } from '../shared/catalog';
+import { INGREDIENTS, INGREDIENT_BY_ID } from '../shared/catalog';
 import { DEFAULT_SETTINGS, DEFAULT_STORES, generatePlan, recipeAllowed } from '../shared/planner';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -260,4 +261,41 @@ test('a kitchen with no appliances still gets a varied week of no-cook dinners',
     assert.ok(RECIPE_BY_ID[id], `${id} is a real recipe`);
     assert.equal(RECIPE_BY_ID[id].appliances.length, 0, `${id} should need no appliances`);
   }
+});
+
+test('new recipes keep honest allergens and clean step text', () => {
+  // Reference prices and macros are not the only safety data: an allergy filter only works
+  // when every ingredient that names a nut, sesame or soy actually carries that allergen.
+  const gouda = INGREDIENT_BY_ID['gouda_cheese'];
+  assert.ok(gouda && gouda.allergens.includes('milk'));
+  const halibut = INGREDIENT_BY_ID['halibut_fillets'];
+  assert.ok(halibut && halibut.allergens.includes('fish'));
+  assert.ok(INGREDIENTS.some((ingredient) => ingredient.id === 'almond_butter' && ingredient.allergens.includes('tree_nuts')));
+
+  let almondButterRecipes = 0;
+  let hummusRecipes = 0;
+  const badText: string[] = [];
+  for (const recipe of RECIPES.slice(CLASSIC_RECIPES_COUNT)) {
+    const ids = recipe.ingredients.map((item) => item.ingredientId);
+    const allergens = getRecipeAllergens(recipe);
+    if (ids.includes('almond_butter')) {
+      almondButterRecipes += 1;
+      assert.ok(allergens.includes('tree_nuts'), `${recipe.id} uses almond butter but hides tree nuts`);
+    }
+    if (ids.some((id) => id.includes('hummus'))) {
+      hummusRecipes += 1;
+      assert.ok(allergens.includes('sesame'), `${recipe.id} uses hummus but hides sesame`);
+    }
+    if (badText.length < 3) {
+      const text = recipe.steps.map((step) => step.text).join(' ');
+      if (/until until|when until/i.test(text)) badText.push(recipe.id);
+      // Bread-base sandwiches must not talk about bun halves.
+      if (/sandwich/i.test(recipe.generated?.format ?? '') && /(sourdough|rye|whole wheat|multigrain|pumpernickel|seeded rye) bread/.test(text) && text.includes('bun half')) badText.push(recipe.id);
+      if (/the (baby Kale|cherry Tomatoes|rainbow Carrots|yellow Peaches|Baby Spinach)\b/.test(text)) badText.push(recipe.id);
+      if (/risotto/i.test(recipe.name) && /\b(basmati|jasmine|wild rice|red rice)\b/i.test(text)) badText.push(recipe.id);
+    }
+  }
+  assert.deepEqual(badText, [], 'generated step text has no doubled cues, case slips, or wrong base wording');
+  assert.ok(almondButterRecipes >= 3, 'almond butter recipes exist and carry the tree-nut allergen');
+  assert.ok(hummusRecipes >= 30, 'hummus recipes exist and carry the sesame allergen');
 });
