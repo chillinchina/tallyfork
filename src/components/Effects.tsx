@@ -72,6 +72,12 @@ function dishUrl(photo: Recipe['picture']): string {
   return new URL(recipePhotoUrl(photo), document.baseURI).href;
 }
 
+/** Absolute URL for a Compare foods photo in public/recipes or public/compare. */
+function compareUrl(photo: string, dir: 'recipes' | 'compare' = 'recipes'): string {
+  const base = import.meta.env.BASE_URL || '/';
+  return new URL(`${base}${dir}/${photo}.jpg`, document.baseURI).href;
+}
+
 // ---------------------------------------------------------------------------
 // 1. Satin Orb — loading and status indicator
 // ---------------------------------------------------------------------------
@@ -123,7 +129,7 @@ export function CountUp({ value }: { value: number }) {
 // 4. Before / After Compare — compare two dishes
 // ---------------------------------------------------------------------------
 
-type CompareDish = EffectDish & { label: string };
+type CompareDish = { photo: string; alt: string; label: string; dir?: 'recipes' | 'compare' };
 
 export function FoodCompare({
   before,
@@ -141,8 +147,8 @@ export function FoodCompare({
         // Let the stage keep its 8:5 ratio at any width instead of a fixed 780 × 520 box.
         frameWidth: null,
         frameHeight: null,
-        before: { ...compareOptions.before, src: dishUrl(before.photo), alt: before.alt, label: before.label },
-        after: { ...compareOptions.after, src: dishUrl(after.photo), alt: after.alt, label: after.label },
+        before: { ...compareOptions.before, src: compareUrl(before.photo, before.dir), alt: before.alt, label: before.label },
+        after: { ...compareOptions.after, src: compareUrl(after.photo, after.dir), alt: after.alt, label: after.label },
       }),
     [before.photo, before.alt, before.label, after.photo, after.alt, after.label],
   );

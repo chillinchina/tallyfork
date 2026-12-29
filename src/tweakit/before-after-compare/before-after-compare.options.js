@@ -10,8 +10,8 @@ import { beforeAfterCompareConfigurationContract as contract } from "./src/confi
 // Tallyfork: the placeholder files are removed. The slots point at dish photos in
 // public/recipes; the site wrapper passes base-aware absolute URLs at mount.
 const images = {
-  "beforeUrl": "/recipes/fish_chips.jpg",
-  "afterUrl": "/recipes/pasta_toss.jpg",
+  "beforeUrl": "/compare/sloppy_pasta.jpg",
+  "afterUrl": "/compare/good_pasta.jpg",
 };
 
 const saved = {

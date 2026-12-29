@@ -1,0 +1,7 @@
+Tallyfork Compare foods photos (public/compare/*.jpg)
+====================================================
+
+Two photos, sloppy_pasta and good_pasta, show the Before and After sides of
+the Compare foods panel on the homepage. Both are 640 x 440 pixels and were
+generated for Tallyfork with an AI image generator, like the dish photos in
+public/recipes.

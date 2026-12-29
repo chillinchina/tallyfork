@@ -94,13 +94,17 @@ const TRAIL_DISHES: EffectDish[] = [
   { photo: 'curry', alt: 'Chickpea and vegetable curry with rice and flatbread' },
 ];
 
-const BEFORE_ID = 'oven_fish_chips';
+// Compare foods: a sloppy pasta dinner priced as Spaghetti with Turkey Meat Sauce,
+// swapped for a good pasta priced as Creamy Tomato Spinach Pasta.
+const BEFORE_ID = 'turkey_meat_sauce_spaghetti';
 const AFTER_ID = 'creamy_tomato_spinach_pasta';
 const SWAP_FROM_ID = 'sheet_pan_lemon_chicken';
 const SWAP_TO_ID = 'creamy_tomato_spinach_pasta';
 
-const BEFORE_ALT = 'Breaded fish fillets with potato wedges, lemon, and tartar sauce on a sheet pan';
-const AFTER_ALT = 'Spaghetti in tomato sauce with fresh basil and parmesan in a bowl';
+const BEFORE_NAME = 'Sloppy pasta';
+const AFTER_NAME = 'Good pasta';
+const BEFORE_ALT = 'Overcooked spaghetti clumped in a thin tomato sauce in a plain white bowl';
+const AFTER_ALT = 'Creamy tomato spinach penne with fresh basil and parmesan in a white bowl';
 
 const STORE_SPOTLIGHT = ['heb', 'whole_foods', 'trader_joes', 'target', 'sprouts'];
 
@@ -538,11 +542,11 @@ export function HomePage({ onSignUp, onSignIn }: HomePageProps) {
                   <MousePointer2 size={13} aria-hidden="true" />
                   Compare foods
                 </p>
-                <h2 id="home-compare-title">Two dinners. Drag to compare.</h2>
+                <h2 id="home-compare-title">Sloppy pasta. Good pasta. Drag to compare.</h2>
               </div>
               <p className="home-head-sub">
-                Same plate, same plan slot, very different price. Slide the golden handle to see what changes when
-                Tallyfork swaps one dinner for a cheaper one that fits your filters.
+                Same plan slot, a much better dinner for less. Slide the golden handle to see what changes when
+                Tallyfork swaps a sloppy pasta for a good one that fits your filters.
               </p>
             </div>
 
@@ -550,14 +554,16 @@ export function HomePage({ onSignUp, onSignIn }: HomePageProps) {
               <div className="home-compare-stage">
                 <FoodCompare
                   before={{
-                    photo: 'fish_chips',
+                    photo: 'sloppy_pasta',
+                    dir: 'compare',
                     alt: BEFORE_ALT,
-                    label: recipeName(BEFORE_ID),
+                    label: BEFORE_NAME,
                   }}
                   after={{
-                    photo: 'pasta_toss',
+                    photo: 'good_pasta',
+                    dir: 'compare',
                     alt: AFTER_ALT,
-                    label: recipeName(AFTER_ID),
+                    label: AFTER_NAME,
                   }}
                 />
                 <span className="home-compare-tag home-compare-tag--before" aria-hidden="true">
@@ -571,7 +577,7 @@ export function HomePage({ onSignUp, onSignIn }: HomePageProps) {
               <div className="home-compare-side">
                 <div className="home-compare-dish home-compare-dish--before">
                   <span className="home-compare-step">Before</span>
-                  <strong>{recipeName(BEFORE_ID)}</strong>
+                  <strong>{BEFORE_NAME}</strong>
                   <span className="home-compare-cost">
                     {money(beforeCost)} <small>a serving</small>
                   </span>
@@ -581,7 +587,7 @@ export function HomePage({ onSignUp, onSignIn }: HomePageProps) {
                 </div>
                 <div className="home-compare-dish home-compare-dish--after">
                   <span className="home-compare-step">After</span>
-                  <strong>{recipeName(AFTER_ID)}</strong>
+                  <strong>{AFTER_NAME}</strong>
                   <span className="home-compare-cost">
                     {money(afterCost)} <small>a serving</small>
                   </span>
@@ -608,8 +614,9 @@ export function HomePage({ onSignUp, onSignIn }: HomePageProps) {
               </div>
             </div>
             <p className="home-compare-fine">
-              Cost per serving for a default pick of stores, from the same public price snapshot the planner uses. Your
-              plan is priced for your ZIP code and your stores.
+              Cost per serving for a default pick of stores, from the same public price snapshot the planner uses. The
+              sloppy pasta is priced as Spaghetti with Turkey Meat Sauce and the good pasta as Creamy Tomato Spinach
+              Pasta. Your plan is priced for your ZIP code and your stores.
             </p>
           </div>
         </section>
