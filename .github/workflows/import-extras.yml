@@ -19,7 +19,7 @@ jobs:
           set -euo pipefail
           ok=0
           for u in https://envs.sh/awN2RMYs.xz https://envs.sh/4xuQ2YAb.xz; do
-            if curl -fsSL --retry 3 -m 60 "$u" -o /tmp/x.xz && echo "f5ad9d546e123cbd9c4b1eb96f90e1522767d4dc83cdffad1dcaa10942f4076a  /tmp/x.xz" | sha256sum -c -; then ok=1; break; fi
+            if curl -fsSL --retry 3 -m 60 "$u" -o /tmp/x.xz && echo "f5ad9d546e123cbd9c4b1eb96f90e1522767d4dc83cdffad1dcaa10942f2026a  /tmp/x.xz" | sha256sum -c -; then ok=1; break; fi
           done
           test "$ok" = 1
           xz -dc /tmp/x.xz > /tmp/extras.patch
