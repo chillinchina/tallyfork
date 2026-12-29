@@ -1,6 +1,7 @@
 import type { Allergen, Deal, Ingredient, StoreInfo } from './types';
 import { INGREDIENT_GROUPS } from './types';
 import { STORES } from './stores';
+import { buildExtraIngredients } from './catalogExtra';
 
 // ---------------------------------------------------------------------------
 // Ingredient catalog — pack sizes and aisle data. Base prices are reference
@@ -38,7 +39,7 @@ function ing(
   };
 }
 
-export const INGREDIENTS: Ingredient[] = [
+const CORE_INGREDIENTS: Ingredient[] = [
   // Produce
   ing('bananas', 'Bananas', 'Produce', 'each', '1 bunch (about 5)', 5, 1.89, { searchTerm: 'banana' }),
   ing('apples', 'Apples', 'Produce', 'each', '3 lb bag (about 6)', 6, 4.99, { searchTerm: 'apple' }),
@@ -291,6 +292,23 @@ export const INGREDIENTS: Ingredient[] = [
     searchTerm: 'hummus',
   }),
 ];
+
+// ---------------------------------------------------------------------------
+// Generated catalog: 20,000 extra grocery items built at module load from the
+// compact seed lists in shared/extraSeeds*.ts. These carry estimated prices
+// only; shared/priceEngine.ts resolves them as estimates, not real prices.
+// ---------------------------------------------------------------------------
+
+const EXTRA_INGREDIENTS: Ingredient[] = buildExtraIngredients({
+  names: CORE_INGREDIENTS.map((item) => item.name),
+  ids: CORE_INGREDIENTS.map((item) => item.id),
+});
+
+/** Full catalog: the hand-written staples plus the generated grocery items. */
+export const INGREDIENTS: Ingredient[] = [...CORE_INGREDIENTS, ...EXTRA_INGREDIENTS];
+
+/** Number of hand-written staple ingredients that come before the generated items. */
+export const CORE_INGREDIENT_COUNT = CORE_INGREDIENTS.length;
 
 export const INGREDIENT_BY_ID: Record<string, Ingredient> = Object.fromEntries(
   INGREDIENTS.map((i) => [i.id, i]),

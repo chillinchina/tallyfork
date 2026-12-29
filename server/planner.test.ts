@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Appliance, Deal, MealPlan, PriceBookData, Settings, StoreOffer } from '../shared/types';
 import {
+  CORE_INGREDIENT_COUNT,
   INGREDIENTS,
   INGREDIENT_BY_ID,
   isDealActive,
@@ -115,10 +116,14 @@ function checkPlanRules(
   return evaluation;
 }
 
-test('catalogs are valid: 91 ingredients, 50+ recipes, no bad links', () => {
+test('catalogs are valid: 91 staples + 20,000 generated ingredients, 50+ recipes, no bad links', () => {
   assert.deepEqual(validateRecipes(), []);
   assert.deepEqual(validateIngredientGroups(), []);
-  assert.equal(INGREDIENTS.length, 91);
+  assert.equal(CORE_INGREDIENT_COUNT, 91);
+  assert.equal(INGREDIENTS.length, 20_091);
+  assert.equal(new Set(INGREDIENTS.map((ingredient) => ingredient.id)).size, INGREDIENTS.length, 'ingredient ids are unique');
+  assert.equal(new Set(INGREDIENTS.map((ingredient) => ingredient.name.toLowerCase())).size, INGREDIENTS.length, 'ingredient names are unique');
+  assert.ok(INGREDIENTS.every((ingredient) => ingredient.name.length >= 2 && ingredient.basePrice > 0 && ingredient.basePackSize > 0));
   assert.ok(RECIPES.length >= 50);
   for (const recipe of RECIPES) {
     for (const item of recipe.ingredients) {

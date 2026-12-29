@@ -3,7 +3,7 @@ import type { SourcesStatus, StoreInfo } from '../../shared/types';
 import { RECIPE_PICTURES } from '../../shared/types';
 import { STORES } from '../../shared/stores';
 import { INGREDIENTS } from '../../shared/catalog';
-import { RECIPES } from '../../shared/recipes';
+import { CLASSIC_RECIPES_COUNT, GENERATED_RECIPES_COUNT, RECIPES } from '../../shared/recipes';
 import { Badge, DataBadge, SafetyNote, StoreTile, cx } from '../components/Ui';
 import { IS_STATIC_HOST } from '../lib/api';
 
@@ -101,8 +101,9 @@ export function SourcesTab({
               : `The app ships with a public price snapshot. ${RECIPES.length} recipes, swaps, and the cheaper-plan optimizer all run on this price book.`}
           </p>
           <p>
-            <strong>The recipe box:</strong> {RECIPES.length} recipes = 53 hand-written classics + 10,000 original recipes
-            written by Tallyfork&apos;s own recipe generator from the catalog (dish style, main ingredient, flavor kit,
+            <strong>The recipe box:</strong> {RECIPES.length.toLocaleString('en-US')} recipes = {CLASSIC_RECIPES_COUNT} hand-written classics +{' '}
+            {GENERATED_RECIPES_COUNT.toLocaleString('en-US')} original recipes written by Tallyfork&apos;s own recipe
+            generator from the catalog (dish style, main ingredient, flavor kit,
             vegetables, and a full method). None are copied from Allrecipes, Land of 10,000 Recipes, or any other site;
             those sites were used only as a guide to which dish styles people cook. Every generated recipe has a unique
             name, its own ingredient combination, and long step-by-step instructions. Photos: {RECIPE_PICTURES.length} original

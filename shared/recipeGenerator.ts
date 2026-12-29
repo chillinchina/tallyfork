@@ -33,6 +33,15 @@ import {
   type HeroDef,
   type SideDef,
 } from './recipeData';
+import {
+  EXTRA_BASES_BY_ANCHOR,
+  EXTRA_HEROES_BY_ANCHOR,
+  EXTRA_SIDES_BY_ANCHOR,
+  baseAnchorOf,
+  expandAnchored,
+  heroAnchorOf,
+  sideAnchorOf,
+} from './recipeExtras';
 
 // ---------------------------------------------------------------------------
 // Formats
@@ -359,17 +368,17 @@ const writers: Partial<Record<PhaseKey, PhaseWriter>> = {
   brown: (c) => {
     if (c.hero.brownMin <= 0 || !c.hero.brown) return null;
     const hasAromatics = c.format.phases.includes('aromatics');
-    if (c.hero.id === 'flank_steak') {
+    if (heroAnchorOf(c.heroId) === 'flank_steak') {
       const steakLead = hasAromatics ? `Push the onion to one side of the ${panWord(c)} and raise the heat to medium-high.` : 'Set a large skillet over medium heat and add a drizzle of olive oil, then raise the heat to medium-high.';
       const steakTail = c.format.phases.includes('kitAdd')
-        ? ' Transfer the sliced steak to a plate and tent it loosely with foil while you finish the rest of the dish; you will add it back at the end so it stays tender and pink in the middle.'
-        : ' Transfer the sliced steak to a plate and tent it loosely with foil while you finish the vegetables; serve the steak on top so it stays tender and pink in the middle.';
+        ? ` Transfer the sliced ${heroShort(c)} to a plate and tent it loosely with foil while you finish the rest of the dish; you will add it back at the end so it stays tender and pink in the middle.`
+        : ` Transfer the sliced ${heroShort(c)} to a plate and tent it loosely with foil while you finish the vegetables; serve the ${heroShort(c)} on top so it stays tender and pink in the middle.`;
       return one(`${steakLead} ${c.hero.brown}${steakTail}`, c.hero.brownMin, 'Cook the steak');
     }
     const lead = hasAromatics
       ? `Push the onion to one side of the ${panWord(c)} and raise the heat to medium-high.`
       : 'Set a large skillet over medium heat and add a drizzle of olive oil. When it shimmers, raise the heat to medium-high.';
-    const tail = isAnimalProtein(c.hero) || c.heroId === 'tofu' ? ' (If the pieces brown only unevenly, work in two batches so the pan stays hot.)' : '';
+    const tail = isAnimalProtein(c.hero) || heroAnchorOf(c.heroId) === 'tofu' ? ' (If the pieces brown only unevenly, work in two batches so the pan stays hot.)' : '';
     return one(`${lead} ${c.hero.brown}${tail}`, c.hero.brownMin, `Cook the ${heroShort(c)}`);
   },
 
@@ -401,7 +410,7 @@ const writers: Partial<Record<PhaseKey, PhaseWriter>> = {
     const f = c.format;
     if (f.noCook || f.phases.includes('whiskDressing') || f.phases.includes('assembleSandwich') || f.phases.includes('layerYogurt') || f.phases.includes('snackPlate')) return null;
     let tail = ` Stir well so the flavor is spread evenly through the ${f.key.includes('microwave') ? 'bowl' : panWord(c)}.`;
-    if (c.heroId === 'flank_steak') tail += ' Return the sliced steak and any juices on the plate to the pan and toss for 30 seconds, just to warm it through and coat it in the sauce.';
+    if (heroAnchorOf(c.heroId) === 'flank_steak') tail += ` Return the sliced ${heroShort(c)} and any juices on the plate to the pan and toss for 30 seconds, just to warm it through and coat it in the sauce.`;
     if (f.key === 'meatballs') tail = ' Return the browned meatballs to the pan along with any juices on the plate, spoon the sauce over them, and stir gently.';
     return one(`${c.kit.add}${tail}`);
   },
@@ -651,11 +660,8 @@ addWriters({
   },
 
   skewer: (c) => {
-    const v = c.veg!;
-    const words = c.heroId === 'tofu' || c.heroId === 'chicken_breast' || c.heroId === 'flank_steak' ? 'cubes' : c.heroId === 'shrimp' ? 'shrimp' : 'chunks';
-    if (c.heroId === 'shrimp') {
-      return one(`Drain the skewers if they were soaking. Thread the shrimp and the ${vegLower(c)} pieces onto the skewers, alternating them so each skewer has a mix of both, and lay them on the lined sheet pan. Discard any marinade left in the bowl.`);
-    }
+    const anchor = heroAnchorOf(c.heroId);
+    const words = anchor === 'tofu' || anchor === 'chicken_breast' || anchor === 'flank_steak' ? 'cubes' : anchor === 'shrimp' ? 'pieces' : 'chunks';
     return one(`Drain the skewers if they were soaking. Thread the ${heroShort(c)} ${words} and the ${vegLower(c)} onto the skewers, alternating them so each skewer looks generous, and lay them on the lined sheet pan. Discard any marinade left in the bowl.`);
   },
 
@@ -667,8 +673,9 @@ addWriters({
   },
 
   shapeBalls: (c) => {
-    const shape = c.heroId === 'white_fish' || c.heroId === 'salmon' ? 'cakes' : 'balls';
-    const mix = c.heroId === 'black_beans' || c.heroId === 'chickpeas' || c.heroId === 'white_beans' || c.heroId === 'lentils' || c.heroId === 'tofu' ? `Mash about half of the ${heroShort(c)} with the back of a fork so the mixture holds together, then fold in the rest. ` : '';
+    const anchor = heroAnchorOf(c.heroId);
+    const shape = anchor === 'white_fish' || anchor === 'salmon' ? 'cakes' : 'balls';
+    const mix = anchor === 'black_beans' || anchor === 'chickpeas' || anchor === 'white_beans' || anchor === 'lentils' || anchor === 'tofu' ? `Mash about half of the ${heroShort(c)} with the back of a fork so the mixture holds together, then fold in the rest. ` : '';
     return one(
       `${mix}Add the egg and the oats to the bowl with the ${heroShort(c)} and the seasoning, and mix with your hands until it just comes together; do not overwork it or the ${shape} will turn out dense. With damp hands, roll the mixture into ${shape} about the size of a golf ball, setting them on a plate as you go. You should get about ${Math.max(8, Math.round(10 * c.scale))} ${shape}.`,
     );
@@ -752,12 +759,14 @@ addWriters({
 
   assembleToast: (c) => {
     let spread = `Spoon the ${heroShort(c)} over the warm toast`;
-    if (c.heroId === 'avocado') spread = 'Mash the avocado onto the toast with the back of a fork, leaving it a little chunky and spreading it right to the edges';
-    else if (['peanut_butter', 'hummus', 'ricotta', 'cream_cheese', 'cheddar_cheese', 'cottage_cheese'].includes(c.heroId)) spread = `Spread the ${heroShort(c)} thickly over the warm toast`;
+    const anchor = heroAnchorOf(c.heroId);
+    if (anchor === 'avocado') spread = `Mash the ${heroShort(c)} onto the toast with the back of a fork, leaving it a little chunky and spreading it right to the edges`;
+    else if (['peanut_butter', 'hummus', 'ricotta', 'cream_cheese', 'cheddar_cheese', 'cottage_cheese'].includes(anchor)) spread = `Spread the ${heroShort(c)} thickly over the warm toast`;
     const fruit = ['bananas', 'apples', 'frozen_berries'];
     const topping = c.veg ? vegLower(c) : 'topping';
-    const press = c.veg && fruit.includes(c.veg.id) ? ' and pressing them in gently so they stick' : '';
-    const season = c.veg && !fruit.includes(c.veg.id) ? ' Finish with a pinch of flaky salt and a few grinds of black pepper.' : ' Finish with a tiny pinch of salt to make the sweetness sing.';
+    const toppingAnchor = c.veg ? sideAnchorOf(c.veg.id) : '';
+    const press = toppingAnchor && fruit.includes(toppingAnchor) ? ' and pressing them in gently so they stick' : '';
+    const season = toppingAnchor && !fruit.includes(toppingAnchor) ? ' Finish with a pinch of flaky salt and a few grinds of black pepper.' : ' Finish with a tiny pinch of salt to make the sweetness sing.';
     const flavor = c.kit.sweet ? ` ${c.kit.add}` : ' Spoon a little of the dressing over the toast first.';
     return one(
       `Lay the toast on a plate.${flavor} ${spread}, right to the edges so every bite gets some. Arrange the ${topping} on top in an even layer, overlapping the pieces slightly${press}.${season}`,
@@ -1097,7 +1106,7 @@ export const FORMATS: FormatDef[] = [
     key: 'stew', picture: 'stew', mealTypes: ['dinner'], appliances: ['stove'], skill: 2, activeMin: 30, extraMin: 25, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'liquid', 'simmer', 'finish', 'serve', 'store'],
     heroes: HOT_HEROES, kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16], baseServings: 4,
-    heroExtraMin: (h) => (h === 'beef_stew' ? 50 : 0),
+    heroExtraMin: (h) => (heroAnchorOf(h) === 'beef_stew' ? 50 : 0),
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Stew`,
     desc: 'A hearty, slow-simmered stew of {hero} and {veg} in a rich {adj} broth. It is the kind of dinner that makes the whole kitchen smell like comfort food.',
     serve: 'Ladle the stew into deep bowls, making sure every bowl gets plenty of {hero} and vegetables. Serve with crusty bread for dipping, if you have some.',
@@ -1106,7 +1115,7 @@ export const FORMATS: FormatDef[] = [
     key: 'soup', picture: 'soup', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 1, activeMin: 25, extraMin: 18, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'liquid', 'simmer', 'finish', 'serve', 'store'],
     heroes: HOT_HEROES, kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16], baseServings: 4,
-    heroExtraMin: (h) => (h === 'beef_stew' ? 45 : 0),
+    heroExtraMin: (h) => (heroAnchorOf(h) === 'beef_stew' ? 45 : 0),
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Soup`,
     desc: 'A steaming pot of {hero}, {veg}, and tender vegetables in a savory {adj} broth. It tastes like it simmered all day, but it comes together in under an hour.',
     serve: 'Ladle the soup into warm bowls, fishing out a good mix of {hero} and vegetables for each one. Serve with a hunk of bread or a few crackers for dipping.',
@@ -1116,7 +1125,7 @@ export const FORMATS: FormatDef[] = [
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'liquid', 'simmer', 'finish', 'serve', 'store'],
     heroes: HOT_HEROES, kits: ['coconut_curry', 'spiced_tomato', 'curry_paprika', 'red_coconut', 'peanut_coconut', 'lime_chili', 'yogurt_garlic', 'tomato_cream', 'med_tomato', 'garlic_tomato', 'roasted_paprika', 'honey_butter_herb'],
     sideRole: 'veg', sides: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 8], baseServings: 4,
-    heroExtraMin: (h) => (h === 'beef_stew' ? 45 : 0),
+    heroExtraMin: (h) => (heroAnchorOf(h) === 'beef_stew' ? 45 : 0),
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Curry`,
     desc: 'A fragrant, simmered curry with tender {hero}, {veg}, and a {adj} sauce that begs to be spooned over rice or mopped up with warm flatbread.',
     serve: 'Spoon the curry into deep bowls, dividing the {hero} and vegetables evenly, and add plenty of sauce. Steamed rice or warm flatbread on the side makes it a full meal.',
@@ -1202,7 +1211,7 @@ export const FORMATS: FormatDef[] = [
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'liquid', 'simmer', 'addBase', 'simmerRice', 'finish', 'serve', 'store'],
     heroes: HOT_HEROES.filter((id) => id !== 'ground_beef' && id !== 'beef_stew' && id !== 'flank_steak' && id !== 'black_beans'), kits: SAVORY,
     sideRole: 'base', bases: ['spaghetti', 'pasta', 'orzo', 'couscous'], vegs: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16], baseServings: 4,
-    heroExtraMin: (h) => (h === 'beef_stew' ? 40 : 0),
+    heroExtraMin: (h) => (heroAnchorOf(h) === 'beef_stew' ? 40 : 0),
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Noodle Soup`,
     desc: 'A comforting bowl of broth, tender {hero}, {veg}, and noodles that soak up a {adj} broth. Slurp-worthy, warming, and made in one pot.',
     serve: 'Ladle the soup into deep bowls, making sure each one gets plenty of noodles, {hero}, and broth. Top with a crack of black pepper and serve with a spoon and extra napkins.',
@@ -1418,10 +1427,11 @@ export const FORMATS: FormatDef[] = [
     desc: 'A no-cook snack plate with {hero}, crisp {veg}, and a {adj} dip. It takes five minutes to put together and works just as well for a light lunch as it does for a snack.',
     serve: 'Set the plate out with the dip in the middle and eat right away, or cover and refrigerate for up to a day. It also makes a great addition to a packed lunch.',
     ok: (hero, kit, vegId) => {
-      const fruit = ['bananas', 'apples'].includes(vegId);
+      const fruit = ['bananas', 'apples'].includes(sideAnchorOf(vegId));
       const sweet = !!kit.sweet;
-      if (fruit) return sweet && hero.id !== 'cheddar_cheese' && hero.id !== 'hummus';
-      return !sweet && ['cheddar_cheese', 'hummus', 'cottage_cheese', 'ricotta'].includes(hero.id);
+      const anchor = heroAnchorOf(hero.id);
+      if (fruit) return sweet && anchor !== 'cheddar_cheese' && anchor !== 'hummus';
+      return !sweet && ['cheddar_cheese', 'hummus', 'cottage_cheese', 'ricotta'].includes(anchor);
     },
   },
   {
@@ -1444,10 +1454,11 @@ export const FORMATS: FormatDef[] = [
     desc: 'Crisp toast topped with creamy {hero}, {veg}, and a {adj} finish. It is a five-minute breakfast or light lunch that feels a little special.',
     serve: 'Serve the toast right away, while the bread is still crisp and the topping is at its freshest. Two slices make a light meal; add a handful of greens on the side to round it out.',
     ok: (hero, kit, vegId) => {
-      const fruit = ['bananas', 'apples', 'frozen_berries'].includes(vegId);
+      const fruit = ['bananas', 'apples', 'frozen_berries'].includes(sideAnchorOf(vegId));
       const sweet = !!kit.sweet;
-      if (fruit) return sweet && ['peanut_butter', 'ricotta', 'cottage_cheese', 'greek_yogurt'].includes(hero.id);
-      return !sweet && ['avocado', 'hummus', 'ricotta', 'cottage_cheese', 'cheddar_cheese'].includes(hero.id);
+      const anchor = heroAnchorOf(hero.id);
+      if (fruit) return sweet && ['peanut_butter', 'ricotta', 'cottage_cheese', 'greek_yogurt'].includes(anchor);
+      return !sweet && ['avocado', 'hummus', 'ricotta', 'cottage_cheese', 'cheddar_cheese'].includes(anchor);
     },
   },
     {
@@ -1663,12 +1674,12 @@ interface PoolEntry {
 
 /** How many recipes to generate for each meal type (must add up to TOTAL_RECIPES). */
 export const GENERATED_QUOTAS: Record<MealKey, number> = {
-  breakfast: 600,
-  snack: 44,
-  dinner: 5000,
-  lunch: 4356,
+  breakfast: 1400,
+  snack: 150,
+  dinner: 17900,
+  lunch: 550,
 };
-export const TOTAL_RECIPES = 10000;
+export const TOTAL_RECIPES = 20000;
 
 /** The order meal types pick in: breakfast and snack first so their small pools are not drained by lunch, then dinner, then lunch. */
 const MEAL_ORDER: MealKey[] = ['breakfast', 'snack', 'dinner', 'lunch'];
@@ -1678,7 +1689,9 @@ function kitHas(kit: FlavorKit, id: string): boolean {
 }
 
 function pickBase(format: FormatDef, heroId: string, kit: FlavorKit, vegId: string, key: string): BaseDef | null {
-  const candidates = (format.bases ?? []).map((id) => BASES[id]).filter((b) => b && b.id !== heroId && b.id !== vegId && !kitHas(kit, b.id));
+  const candidates = expandAnchored(format.bases ?? [], EXTRA_BASES_BY_ANCHOR)
+    .map((id) => BASES[id])
+    .filter((b) => b && b.id !== heroId && b.id !== vegId && !kitHas(kit, b.id) && !kitHas(kit, baseAnchorOf(b.id)));
   if (candidates.length === 0) return null;
   return candidates[hash32(key) % candidates.length];
 }
@@ -1688,21 +1701,23 @@ function buildPool(mealType: MealType): PoolEntry[] {
   const pool: PoolEntry[] = [];
   for (const format of FORMATS) {
     if (!format.mealTypes.includes(mealType)) continue;
-    const heroIds = format.heroes ?? Object.keys(HEROES);
-    const sideIds = format.sideRole === 'veg' ? format.sides ?? [] : format.vegs ?? [];
+    const heroIds = expandAnchored(format.heroes ?? Object.keys(HEROES), EXTRA_HEROES_BY_ANCHOR);
+    const sideIds = format.sideRole === 'veg'
+      ? expandAnchored(format.sides ?? [], EXTRA_SIDES_BY_ANCHOR)
+      : expandAnchored(format.vegs ?? [], EXTRA_SIDES_BY_ANCHOR);
     for (const heroId of heroIds) {
       const hero = HEROES[heroId];
       if (!hero) continue;
       for (const kitId of new Set(format.kits)) {
         const kit = KIT_BY_ID[kitId];
         if (!kit) continue;
-        if (kitHas(kit, heroId)) continue;
+        if (kitHas(kit, heroId) || kitHas(kit, heroAnchorOf(heroId))) continue;
         if (format.liquid && kitHas(kit, format.liquid[0])) continue;
         for (const vegId of sideIds) {
           if (vegId === heroId) continue;
           const veg = SIDES[vegId];
           if (!veg) continue;
-          if (kitHas(kit, vegId)) continue;
+          if (kitHas(kit, vegId) || kitHas(kit, sideAnchorOf(vegId))) continue;
           if (format.ok && !format.ok(hero, kit, vegId)) continue;
           const base = format.sideRole === 'base' ? pickBase(format, heroId, kit, vegId, `${format.key}|${heroId}|${kitId}|${vegId}`) : null;
           if (format.sideRole === 'base' && !base) continue;

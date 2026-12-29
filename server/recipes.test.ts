@@ -40,11 +40,11 @@ function jaccard(a: Set<string>, b: Set<string>): number {
   return shared / (a.size + b.size - shared);
 }
 
-test('recipe book: 53 classics + 10,000 generated = 10,053 valid recipes', () => {
+test('recipe book: 53 classics + 20,000 generated = 20,053 valid recipes', () => {
   assert.equal(CLASSIC_RECIPES_COUNT, 53);
-  assert.equal(GENERATED_RECIPES_COUNT, 10_000);
-  assert.equal(GENERATED_RECIPES.length, 10_000);
-  assert.equal(RECIPES.length, 10_053);
+  assert.equal(GENERATED_RECIPES_COUNT, 20_000);
+  assert.equal(GENERATED_RECIPES.length, 20_000);
+  assert.equal(RECIPES.length, 20_053);
   assert.deepEqual(validateRecipes(), []);
 
   const ids = new Set(RECIPES.map((recipe) => recipe.id));

@@ -433,8 +433,17 @@ test('real price engine: BLS averages, chain medians, and tagged estimates', () 
     }
   }
   assert.equal(book.coverage.totalOffers, 4 * INGREDIENTS.length);
-  assert.ok(book.coverage.realOffers >= INGREDIENTS.length, 'whole catalog must have a real public price for many items');
-  assert.ok(book.coverage.estimateOffers > 0, 'some specialty items remain tagged estimates');
+  assert.ok(book.coverage.realOffers >= 4 * 40, 'the hand-written staples carry real public prices at every store');
+  assert.ok(book.coverage.realOffers < book.coverage.totalOffers, 'generated catalog items stay tagged estimates');
+  assert.ok(book.coverage.estimateOffers > 4 * 20_000, 'generated catalog items are estimates at every store');
+  assert.equal(book.coverage.realOffers + book.coverage.estimateOffers, book.coverage.totalOffers);
+  const gouda = book.offers.heb.gouda_cheese;
+  assert.ok(gouda, 'generated ingredients get an offer at every store');
+  assert.equal(gouda.evidence?.estimate, true, 'generated ingredients never claim a real public price');
+  assert.equal(gouda.evidence?.short, 'Estimate');
+  const halibut = book.offers.whole_foods.halibut_fillets;
+  assert.equal(halibut.evidence?.estimate, true);
+  assert.ok(halibut.packs.length >= 1 && halibut.packs[0].regularPrice > 0);
   assert.ok(book.trends.length >= 15);
   assert.ok(book.trends.some((trend) => trend.change12mPct !== null));
   assert.equal(book.deals.length, 0);

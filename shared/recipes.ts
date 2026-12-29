@@ -1655,7 +1655,7 @@ const CLASSIC_WITH_PICTURES: Recipe[] = CLASSIC_RECIPES.map((recipe) => ({
   picture: recipe.picture ?? CLASSIC_PICTURES[recipe.id] ?? DEFAULT_CLASSIC_PICTURE[recipe.mealType],
 }));
 
-/** The whole book: 53 hand-written classics first, then the 10,000 generated recipes. */
+/** The whole book: 53 hand-written classics first, then the generated recipes. */
 export const RECIPES: Recipe[] = [...CLASSIC_WITH_PICTURES, ...GENERATED_RECIPES];
 export const CLASSIC_RECIPES_COUNT = CLASSIC_WITH_PICTURES.length;
 export const GENERATED_RECIPES_COUNT = GENERATED_RECIPES.length;

@@ -982,7 +982,7 @@ export interface FastResult {
   swaps: PlanSwapRecord[];
 }
 
-// With 10,000 recipes a full sort of every allowed recipe for every slot and every
+// With a recipe box this large, a full sort of every allowed recipe for every slot and every
 // optimization pass is far too slow. Each meal type is sorted once per context, and
 // the optimizer only looks at the first few dozen fresh recipes of that order.
 const SHORTLIST = 36;

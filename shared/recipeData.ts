@@ -6,6 +6,7 @@
 // are given for 2 servings unless the format says otherwise.
 // ---------------------------------------------------------------------------
 import type { Cuisine, IngredientGroup, RecipePicture } from './types';
+import { EXTRA_BASES, EXTRA_HEROES, EXTRA_LABELS, EXTRA_SIDES, heroAnchorOf } from './recipeExtras';
 
 export type { RecipePicture };
 
@@ -146,6 +147,9 @@ export const LABEL: Record<string, string> = {
   frozen_butternut_squash: 'Butternut Squash',
   hummus: 'Hummus',
 };
+
+// Labels for the generated heroes, sides and bases (shared/recipeExtras.ts).
+Object.assign(LABEL, EXTRA_LABELS);
 
 export function labelOf(id: string): string {
   return LABEL[id] ?? id.replace(/_/g, ' ');
@@ -916,6 +920,8 @@ export interface HeroDef {
   cold?: boolean;
   /** Set when the hero is not browned but folded in as a topping. */
   foldIn?: boolean;
+  /** Core hero id this generated hero follows (unset on the core heroes). */
+  anchor?: string;
 }
 
 export const HEROES: Record<string, HeroDef> = {
@@ -1259,6 +1265,9 @@ export const HEROES: Record<string, HeroDef> = {
   },
 };
 
+// Generated heroes from shared/recipeExtras.ts join the core list.
+for (const extra of EXTRA_HEROES) HEROES[extra.id] = extra;
+
 // ---------------------------------------------------------------------------
 // Sides: vegetables, fruit and other partners that go with the hero.
 // ---------------------------------------------------------------------------
@@ -1278,6 +1287,8 @@ export interface SideDef {
   raw?: boolean;
   /** True when the side is a frozen product that goes straight into the pan. */
   frozen?: boolean;
+  /** Core side id this generated side follows (unset on the core sides). */
+  anchor?: string;
 }
 
 export const SIDES: Record<string, SideDef> = {
@@ -1481,6 +1492,9 @@ export const SIDES: Record<string, SideDef> = {
   },
 };
 
+// Generated sides from shared/recipeExtras.ts join the core list.
+for (const extra of EXTRA_SIDES) SIDES[extra.id] = extra;
+
 // ---------------------------------------------------------------------------
 // Bases: starches that anchor bowls, bakes, pasta dishes and plates.
 // ---------------------------------------------------------------------------
@@ -1495,6 +1509,8 @@ export interface BaseDef {
   kind: BaseKind;
   /** Short line for a 1-line prep, if any. */
   prep: string;
+  /** Core base id this generated base follows (unset on the core bases). */
+  anchor?: string;
 }
 
 export const BASES: Record<string, BaseDef> = {
@@ -1519,6 +1535,9 @@ export const BASES: Record<string, BaseDef> = {
   corn_tortillas: { id: 'corn_tortillas', label: 'Corn Tortillas', qty: 6, kind: 'tortilla', prep: 'Count out the corn tortillas and keep them wrapped in a clean towel.' },
 };
 
+// Generated bases from shared/recipeExtras.ts join the core list.
+for (const extra of EXTRA_BASES) BASES[extra.id] = extra;
+
 export const BROTH_BY_CUISINE: Partial<Record<Cuisine, string>> = {
   Italian: 'vegetable_broth',
   Mediterranean: 'vegetable_broth',
@@ -1532,17 +1551,17 @@ export const BROTH_BY_CUISINE: Partial<Record<Cuisine, string>> = {
 
 /** Groups used in cooking text: which heroes get a "cook through" sentence. */
 export function isAnimalProtein(hero: HeroDef): boolean {
-  const label = hero.id;
+  const anchor = heroAnchorOf(hero.id);
   return (
-    label === 'chicken_thighs' ||
-    label === 'chicken_breast' ||
-    label === 'ground_turkey' ||
-    label === 'ground_beef' ||
-    label === 'beef_stew' ||
-    label === 'flank_steak' ||
-    label === 'salmon' ||
-    label === 'white_fish' ||
-    label === 'shrimp'
+    anchor === 'chicken_thighs' ||
+    anchor === 'chicken_breast' ||
+    anchor === 'ground_turkey' ||
+    anchor === 'ground_beef' ||
+    anchor === 'beef_stew' ||
+    anchor === 'flank_steak' ||
+    anchor === 'salmon' ||
+    anchor === 'white_fish' ||
+    anchor === 'shrimp'
   );
 }
 

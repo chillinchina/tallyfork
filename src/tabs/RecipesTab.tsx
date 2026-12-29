@@ -9,7 +9,7 @@ import { Badge, EmptyState, RecipePhoto, SafetyNote, cx } from '../components/Ui
 
 type ViewMode = 'plan' | 'all' | 'favorites';
 
-/** Cards drawn per page. The full box holds 10,053 recipes, so the grid pages in batches. */
+/** Cards drawn per page. The full box holds more than 20,000 recipes, so the grid pages in batches. */
 const PAGE_SIZE = 24;
 
 // Search text is built once per recipe and reused while the user types.
