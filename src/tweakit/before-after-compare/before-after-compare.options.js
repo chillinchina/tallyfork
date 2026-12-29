@@ -7,8 +7,8 @@ import { beforeAfterCompareConfigurationContract as contract } from "./src/confi
 // your own image: a project path such as "/images/hero.jpg" served from your
 // site's public folder, or an http(s) URL. INSTALL.md lists the accepted values.
 // For slots with an alt-text setting, describe the image there in saved.values.
-// Tallyfork: the placeholder files are removed. The slots point at dish photos in
-// public/recipes; the site wrapper passes base-aware absolute URLs at mount.
+// Tallyfork: the placeholder files are removed. The slots point at the compare
+// photos in public/compare; the site wrapper passes base-aware absolute URLs at mount.
 const images = {
   "beforeUrl": "/compare/sloppy_pasta.jpg",
   "afterUrl": "/compare/good_pasta.jpg",

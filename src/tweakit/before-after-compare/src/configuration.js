@@ -37,19 +37,19 @@ function color(value, fallback) {
 export const beforeAfterCompareMediaLibrary = deepFreeze([
   {
     id: "arctic-study", label: "Arctic light study",
-    before: { src: "/recipes/fish_chips.jpg", alt: "A white Arctic fox in snow, with a neutral grey colour treatment." },
-    after: { src: "/recipes/pasta_toss.jpg", alt: "The same Arctic fox scene with cool blue shadows and soft rose dawn light." },
+    before: { src: "/compare/sloppy_pasta.jpg", alt: "Overcooked spaghetti clumped in a thin tomato sauce in a plain white bowl." },
+    after: { src: "/compare/good_pasta.jpg", alt: "Creamy tomato spinach penne with fresh basil and parmesan in a white bowl." },
   },
   {
     id: "workspace-study",
     label: "Workspace state study",
     before: {
-      src: "/recipes/fish_chips.jpg",
-      alt: "Authored monochrome illustration of a fictional unfinished workspace with exposed structure and layout markings",
+      src: "/compare/sloppy_pasta.jpg",
+      alt: "Overcooked spaghetti clumped in a thin tomato sauce in a plain white bowl.",
     },
     after: {
-      src: "/recipes/pasta_toss.jpg",
-      alt: "Matching authored illustration of the fictional workspace finished with graphite cabinetry, warm surfaces, and red details",
+      src: "/compare/good_pasta.jpg",
+      alt: "Creamy tomato spinach penne with fresh basil and parmesan in a white bowl.",
     },
   },
 ]);

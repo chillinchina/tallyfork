@@ -2,8 +2,8 @@
  * React wrappers for the six Tweakit effects used on the public homepage and
  * on the app's loading screens. Each effect is the Vanilla package copied to
  * src/tweakit/<name>/ (its image slots point at the dish photos in
- * public/recipes), mounted into a host element and torn down when React
- * unmounts it.
+ * public/recipes and public/compare), mounted into a host element and torn
+ * down when React unmounts it.
  */
 import { useEffect, useRef, type DependencyList, type RefObject } from 'react';
 import type { Recipe } from '../../shared/types';
@@ -150,7 +150,7 @@ export function FoodCompare({
         before: { ...compareOptions.before, src: compareUrl(before.photo, before.dir), alt: before.alt, label: before.label },
         after: { ...compareOptions.after, src: compareUrl(after.photo, after.dir), alt: after.alt, label: after.label },
       }),
-    [before.photo, before.alt, before.label, after.photo, after.alt, after.label],
+    [before.photo, before.dir, before.alt, before.label, after.photo, after.dir, after.alt, after.label],
   );
   return <div ref={hostRef} className={cx('tk-compare', className)} />;
 }
