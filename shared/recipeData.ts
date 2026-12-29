@@ -918,6 +918,8 @@ export interface HeroDef {
   bakeCue?: string;
   /** True when the hero is already cooked / ready to eat cold. */
   cold?: boolean;
+  /** True for dried pulses and legumes that must simmer in liquid to become tender. */
+  needsSimmer?: boolean;
   /** Set when the hero is not browned but folded in as a topping. */
   foldIn?: boolean;
   /** Core hero id this generated hero follows (unset on the core heroes). */
@@ -1287,6 +1289,8 @@ export interface SideDef {
   raw?: boolean;
   /** True when the side is a frozen product that goes straight into the pan. */
   frozen?: boolean;
+  /** Fruit family for sides (apple, pear, citrus, melon, berry and so on). */
+  family?: string;
   /** Core side id this generated side follows (unset on the core sides). */
   anchor?: string;
 }
@@ -1499,7 +1503,7 @@ for (const extra of EXTRA_SIDES) SIDES[extra.id] = extra;
 // Bases: starches that anchor bowls, bakes, pasta dishes and plates.
 // ---------------------------------------------------------------------------
 
-export type BaseKind = 'rice' | 'pasta' | 'orzo' | 'couscous' | 'barley' | 'potato' | 'sweet_potato' | 'bread' | 'bun' | 'tortilla';
+export type BaseKind = 'rice' | 'pasta' | 'orzo' | 'couscous' | 'barley' | 'grain' | 'potato' | 'sweet_potato' | 'bread' | 'bun' | 'tortilla';
 
 export interface BaseDef {
   id: string;
@@ -1509,6 +1513,14 @@ export interface BaseDef {
   kind: BaseKind;
   /** Short line for a 1-line prep, if any. */
   prep: string;
+  /** Cook time in minutes when the base needs its own (pasta shapes, noodles, rice, grains). */
+  cookMin?: number;
+  /** Cups of water per cup of dry rice or grain. */
+  waterRatio?: number;
+  /** Doneness phrase after "until" for rice and grains (e.g. "the quinoa is tender"). */
+  cookCue?: string;
+  /** True for noodle bases cooked in broth or boiling water, not tossed like pasta shapes. */
+  noodle?: boolean;
   /** Core base id this generated base follows (unset on the core bases). */
   anchor?: string;
 }

@@ -134,9 +134,12 @@ export interface PlanContext {
   dealIndex: Map<string, Map<string, Deal>>;
   costCache: Map<string, number>;
   dealIdsCache: Map<string, string[]>;
+  estimateCache: Map<string, number>;
   baseIssues: PlanIssue[];
   recipeCostPerServing: (recipeId: string) => number;
   recipeDealIds: (recipeId: string) => string[];
+  /** Number of distinct ingredients in a recipe that have no public price (priced from an estimate). */
+  recipeEstimateCount: (recipeId: string) => number;
 }
 
 export function createPlanContext(
@@ -187,6 +190,18 @@ export function createPlanContext(
 
   const costCache = new Map<string, number>();
   const dealIdsCache = new Map<string, string[]>();
+  const estimateCache = new Map<string, number>();
+  const realPriceCache = new Map<string, boolean>();
+  const hasPublicPrice = (ingredientId: string): boolean => {
+    const cached = realPriceCache.get(ingredientId);
+    if (cached !== undefined) return cached;
+    const real = estimateStoreIds.some((storeId) => {
+      const offer = book.getOffer(storeId, ingredientId);
+      return Boolean(offer?.evidence && !offer.evidence.estimate);
+    });
+    realPriceCache.set(ingredientId, real);
+    return real;
+  };
 
   const recipeCostPerServing = (recipeId: string): number => {
     const cached = costCache.get(recipeId);
@@ -220,6 +235,22 @@ export function createPlanContext(
     return ids;
   };
 
+  const recipeEstimateCount = (recipeId: string): number => {
+    const cached = estimateCache.get(recipeId);
+    if (cached !== undefined) return cached;
+    const recipe = RECIPE_BY_ID[recipeId];
+    if (!recipe) return 0;
+    const seen = new Set<string>();
+    let count = 0;
+    for (const item of recipe.ingredients) {
+      if (seen.has(item.ingredientId)) continue;
+      seen.add(item.ingredientId);
+      if (!hasPublicPrice(item.ingredientId)) count += 1;
+    }
+    estimateCache.set(recipeId, count);
+    return count;
+  };
+
   const baseIssues: PlanIssue[] = [];
   if (!hasStores) {
     baseIssues.push({ code: 'no_store', message: 'Pick at least one nearby store to price your plan.' });
@@ -248,9 +279,11 @@ export function createPlanContext(
     dealIndex,
     costCache,
     dealIdsCache,
+    estimateCache,
     baseIssues,
     recipeCostPerServing,
     recipeDealIds,
+    recipeEstimateCount,
   };
 }
 
@@ -290,6 +323,13 @@ function buildStateFromSlots(slots: PlanSlot[]): BuildState {
   return state;
 }
 
+/**
+ * Nudge toward recipes whose prices come from public shelf data: each ingredient that
+ * only has an estimate counts a little against a recipe, so a plan built on the growing
+ * catalog keeps a solid share of public prices in its grocery list.
+ */
+const ESTIMATE_ITEM_WEIGHT = 6;
+
 function scoreRecipe(
   recipe: Recipe,
   slot: { id: string; day: number; mealType: MealType },
@@ -299,7 +339,9 @@ function scoreRecipe(
 ): number {
   const cost = ctx.recipeCostPerServing(recipe.id);
   const deals = ctx.recipeDealIds(recipe.id);
-  let score = deals.length * 1.15 - cost * ctx.costWeight + ctx.luxury * Math.min(cost, ctx.perServingBudget) * 0.36;
+  const estimates = ctx.recipeEstimateCount(recipe.id) * ESTIMATE_ITEM_WEIGHT;
+  let score =
+    deals.length * 1.15 - cost * ctx.costWeight - estimates + ctx.luxury * Math.min(cost, ctx.perServingBudget) * 0.36;
   if (ctx.settings.cuisines.length > 0) {
     if (recipe.cuisines.some((cuisine) => ctx.settings.cuisines.includes(cuisine))) score += 2.6;
   }
@@ -514,7 +556,8 @@ export function generatePlan(
   const initialEval = evaluatePlanWithContext(normalized, ctx);
 
   if (initialEval.total > 0 && initialEval.budget.over) {
-    const optimized = optimizeCheaper(normalized, ctx, { maxIterations: 16, stopWhenWithinBudget: false });
+    // A short budget-fitting pass only: the full "Make it cheaper" search runs when the user asks.
+    const optimized = optimizeCheaper(normalized, ctx, { maxIterations: 4, stopWhenWithinBudget: false, marginalRanking: false });
     return optimized.plan;
   }
   return normalized;
@@ -999,7 +1042,13 @@ function getCheapOrder(ctx: PlanContext, mealType: MealType): Recipe[] {
   let list = ctx.cheapOrder[mealType];
   if (!list) {
     list = ctx.allowedByType[mealType]
-      .map((recipe) => ({ recipe, rank: ctx.recipeCostPerServing(recipe.id) - ctx.recipeDealIds(recipe.id).length * 0.45 }))
+      .map((recipe) => ({
+        recipe,
+        rank:
+          ctx.recipeCostPerServing(recipe.id) -
+          ctx.recipeDealIds(recipe.id).length * 0.45 +
+          ctx.recipeEstimateCount(recipe.id) * ESTIMATE_ITEM_WEIGHT,
+      }))
       .sort((a, b) => a.rank - b.rank || a.recipe.name.localeCompare(b.recipe.name))
       .map((entry) => entry.recipe);
     ctx.cheapOrder[mealType] = list;
@@ -1041,6 +1090,8 @@ function shortlistFrom(order: Recipe[], currentRecipeId: string, used: Set<strin
 interface OptimizeCheaperOptions {
   maxIterations: number;
   stopWhenWithinBudget: boolean;
+  /** Rank swap candidates by the cost of the ingredients they add to the list (default) or by plate cost. */
+  marginalRanking?: boolean;
 }
 
 function optimizeCheaper(plan: MealPlan, ctx: PlanContext, options: OptimizeCheaperOptions): CheapResult {
@@ -1052,19 +1103,53 @@ function optimizeCheaper(plan: MealPlan, ctx: PlanContext, options: OptimizeChea
   for (let iteration = 0; iteration < options.maxIterations; iteration += 1) {
     if (options.stopWhenWithinBudget && !currentEval.budget.over) break;
 
+    // How many cooked slots use each ingredient, so a swap can tell what the shopping list
+    // would really add: dishes built from items already needed are the ones that save money.
+    const ingredientSlots = new Map<string, number>();
+    for (const other of current.slots) {
+      if (other.kind !== 'cook' || !other.recipeId) continue;
+      const recipe = RECIPE_BY_ID[other.recipeId];
+      if (!recipe) continue;
+      for (const id of new Set(recipe.ingredients.map((item) => item.ingredientId))) {
+        ingredientSlots.set(id, (ingredientSlots.get(id) ?? 0) + 1);
+      }
+    }
+
     let bestMove: { plan: MealPlan; evaluation: PlanEvaluation; delta: number; record: PlanSwapRecord } | null = null;
     for (const slot of current.slots) {
       if (slot.kind !== 'cook' || !slot.recipeId) continue;
       const currentRecipe = RECIPE_BY_ID[slot.recipeId];
       if (!currentRecipe) continue;
+      const currentIds = new Set(currentRecipe.ingredients.map((item) => item.ingredientId));
+      const covered = (ingredientId: string): boolean => {
+        const others = (ingredientSlots.get(ingredientId) ?? 0) - (currentIds.has(ingredientId) ? 1 : 0);
+        return others > 0 || ctx.settings.atHome.includes(ingredientId);
+      };
+      const marginalCost = (recipe: Recipe): number => {
+        const factor = ctx.settings.people / Math.max(1, recipe.baseServings);
+        let sum = 0;
+        for (const id of new Set(recipe.ingredients.map((item) => item.ingredientId))) {
+          if (covered(id)) continue;
+          const item = recipe.ingredients.find((entry) => entry.ingredientId === id);
+          if (!item) continue;
+          const unitPrice = ctx.book.cheapestUnitPrice(id, ctx.storeIds) ?? 0;
+          sum += unitPrice * item.qty * factor;
+        }
+        return sum;
+      };
       const shortlist = shortlistFrom(getCheapOrder(ctx, slot.mealType), currentRecipe.id, usedRecipeIds(slot, current), 5);
+      const marginal = options.marginalRanking !== false;
       const ranked = shortlist
         .map((recipe) => ({
           recipe,
-          rank:
-            ctx.recipeCostPerServing(recipe.id) -
-            ctx.recipeDealIds(recipe.id).length * 0.45 -
-            (slot.coversLeftoverSlotId && recipe.leftoverFriendly ? 0.2 : 0),
+          rank: marginal
+            ? marginalCost(recipe) -
+              ctx.recipeDealIds(recipe.id).length * 0.45 -
+              (slot.coversLeftoverSlotId && recipe.leftoverFriendly ? 0.2 : 0)
+            : ctx.recipeCostPerServing(recipe.id) -
+              ctx.recipeDealIds(recipe.id).length * 0.45 +
+              ctx.recipeEstimateCount(recipe.id) * ESTIMATE_ITEM_WEIGHT -
+              (slot.coversLeftoverSlotId && recipe.leftoverFriendly ? 0.2 : 0),
         }))
         .sort((a, b) => a.rank - b.rank || a.recipe.name.localeCompare(b.recipe.name))
         .slice(0, 5);
@@ -1151,9 +1236,10 @@ function planMatchesSchedule(plan: MealPlan, settings: Settings): boolean {
 /**
  * Reconcile a plan after a budget, settings, stores, or price change.
  * The cheaper of the new plan and the previous plan (normalized to the new settings) is the
- * starting point. If it costs more than `previousTotal` or is over budget, cheaper recipes
- * are swapped in — on both candidates when needed — and the lowest total wins. A regenerate,
- * budget change, or price refresh therefore never leaves the total higher than it can be.
+ * starting point. If it costs more than `previousTotal`, the other candidate is over budget,
+ * or the starting plan is over budget, cheaper recipes are swapped into the starting plan.
+ * A regenerate, budget change, or price refresh therefore never leaves the total higher than
+ * it can be.
  */
 export function reconcilePlanChange(args: {
   previousPlan: MealPlan;
@@ -1187,17 +1273,17 @@ export function reconcilePlanChange(args: {
 
   const needsGuard = (evaluation: PlanEvaluation) =>
     evaluation.budget.priced && (evaluation.total > previousTotal + tolerance || evaluation.budget.over);
+  const triggered = needsGuard(start.evaluation) || Boolean(other && needsGuard(other.evaluation));
   const run = (side: { plan: MealPlan; evaluation: PlanEvaluation }): CheapResult => {
-    if (!needsGuard(side.evaluation)) {
+    if (!triggered) {
       return { plan: side.plan, evaluation: side.evaluation, saved: 0, swaps: [] };
     }
     return optimizeCheaper(side.plan, ctx, { maxIterations, stopWhenWithinBudget: false });
   };
 
-  const startRun = run(start);
-  const otherRun = other && needsGuard(other.evaluation) ? run(other) : null;
-  const useOther = Boolean(otherRun && totalOf(otherRun.evaluation) < totalOf(startRun.evaluation) - 0.004);
-  const finalRun = useOther && otherRun ? otherRun : startRun;
+  // Only the better starting plan is trimmed. Optimizing the pricier plan as well could
+  // replace a cheaper previous plan with a regenerated one, which reconcile must not do.
+  const finalRun = run(start);
 
   const startTotal = totalOf(start.evaluation);
   const finalTotal = totalOf(finalRun.evaluation);
@@ -1209,18 +1295,16 @@ export function reconcilePlanChange(args: {
     : needsGuard(start.evaluation)
       ? 'over_budget'
       : 'none';
-  const previousSideChosen = useOther ? !keepPreviousStart : keepPreviousStart;
-
   return {
     plan: finalRun.plan,
     evaluation: finalRun.evaluation,
     saved,
     swaps: finalRun.swaps,
-    triggered: needsGuard(start.evaluation) || Boolean(other && needsGuard(other.evaluation)),
+    triggered,
     previousTotal,
     newTotalBefore: Number.isFinite(startTotal) ? startTotal : 0,
     reason,
-    keptPrevious: previousSideChosen,
+    keptPrevious: keepPreviousStart,
   };
 }
 

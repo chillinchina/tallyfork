@@ -256,9 +256,9 @@ function liquidText(id: string, qty: number): string {
   const label = lowerLabel(id);
   if (id === 'vegetable_broth') {
     const cups = qty / 8;
-    return `${niceQty(cups)} cup${cups === 1 ? '' : 's'} of ${label}`;
+    return `${niceQty(cups)} cup${cups > 1 ? 's' : ''} of ${label}`;
   }
-  if (id === 'milk') return `${niceQty(qty)} cup${qty === 1 ? '' : 's'} of ${label}`;
+  if (id === 'milk') return `${niceQty(qty)} cup${qty > 1 ? 's' : ''} of ${label}`;
   return `${niceQty(qty)} ${label}`;
 }
 
@@ -272,7 +272,9 @@ function cleanCue(cue: string): string {
 }
 
 function isRawSide(c: CookCtx): boolean {
-  return !!c.veg && (c.veg.raw === true || c.veg.cookMin === 0);
+  // A side is raw only when it has no cooking step; raw sides with a real cook
+  // sentence (spinach, tomatoes, corn) still cook in stove and oven formats.
+  return !!c.veg && (c.veg.cookMin <= 0 || !c.veg.cook);
 }
 
 // ---------------------------------------------------------------------------
@@ -480,7 +482,9 @@ const writers: Partial<Record<PhaseKey, PhaseWriter>> = {
   },
 
   slowCook: (c) => {
-    const cue = c.hero.simmerCue ? trimDot(c.hero.simmerCue).replace(/^\w+ /, '') : 'everything is tender';
+    const cue = c.hero.simmerCue
+      ? trimDot(c.hero.simmerCue).replace(/^until\s+/i, '').replace(/,\s*\d+ to \d+ minutes$/i, '')
+      : 'everything is tender';
     return one(
       `Cover the slow cooker with the lid and cook on LOW for 6 hours or on HIGH for 3 hours, until ${cue}. Try not to lift the lid during the last hour; every time you do, the cooker loses heat and the cooking time stretches.`,
       360,
@@ -547,15 +551,29 @@ addWriters({
     const cupWord = (n: number) => `${niceQty(n)} cup${Math.abs(n - 1) < 0.01 ? '' : 's'}`;
     switch (b.kind) {
       case 'rice':
+      case 'grain': {
+        if (b.kind === 'rice' && b.cookMin === undefined && !b.cookCue) {
+          return one(
+            `Start the rice now so it is ready when the rest of the dish is. Combine the rice, ${cupWord(cups * 1.5)} of water, and a pinch of salt in a medium saucepan. Bring it to a boil over high heat, then cover, reduce the heat to the lowest setting, and cook until the water is absorbed and the rice is tender, 15 minutes. Take the pot off the heat and let it stand, covered, for 5 minutes, then fluff it with a fork.${chilled}`,
+            15,
+            'Simmer the rice',
+          );
+        }
+        const lower = b.label.toLowerCase();
+        const minutes = b.cookMin ?? (b.kind === 'grain' ? 25 : 18);
+        const ratio = b.waterRatio ?? (b.kind === 'grain' ? 2.5 : 1.75);
+        const cue = b.cookCue ?? (b.kind === 'grain' ? 'the grains are tender and have absorbed the water' : 'the rice is tender and has absorbed the water');
         return one(
-          `Start the rice now so it is ready when the rest of the dish is. Combine the rice, ${cupWord(cups * 1.5)} of water, and a pinch of salt in a medium saucepan. Bring it to a boil over high heat, then cover, reduce the heat to the lowest setting, and cook until the water is absorbed and the rice is tender, 15 minutes. Take the pot off the heat and let it stand, covered, for 5 minutes, then fluff it with a fork.${chilled}`,
-          15,
-          'Simmer the rice',
+          `Start the ${lower} now so it is ready when the rest of the dish is. Combine the ${lower}, ${cupWord(cups * ratio)} of water, and a pinch of salt in a medium saucepan. Bring it to a boil over high heat, then cover, reduce the heat to the lowest setting, and cook until ${cue}, ${minutes} minutes. Take the pot off the heat and let it stand, covered, for 5 minutes, then fluff it with a fork.${chilled}`,
+          minutes,
+          b.kind === 'grain' ? 'Simmer the grains' : 'Simmer the rice',
         );
+      }
       case 'pasta': {
-        const pastaMin = b.id === 'spaghetti' ? 9 : 11;
+        const pastaMin = b.cookMin ?? (b.id === 'spaghetti' ? 9 : 11);
+        const cue = b.cookCue ?? 'it is al dente';
         return one(
-          `Bring a large pot of well-salted water to a rolling boil. Add the ${b.label.toLowerCase()} and cook, stirring once or twice so it does not stick, until it is al dente, ${pastaMin} minutes. Before draining, scoop out ½ cup of the cloudy pasta water and set it aside; its starch helps the sauce cling. Drain the pasta and return it to the pot.${chilled}`,
+          `Bring a large pot of well-salted water to a rolling boil. Add the ${b.label.toLowerCase()} and cook, stirring once or twice so it does not stick, until ${cue}, ${pastaMin} minutes. Before draining, scoop out ½ cup of the cloudy pasta water and set it aside; its starch helps the sauce cling. Drain the pasta and return it to the pot.${chilled}`,
           pastaMin,
           `Cook the ${b.label.toLowerCase()}`,
         );
@@ -917,17 +935,36 @@ addWriters({
     const f = c.format;
     const pw = panWord(c);
     if (f.key === 'noodle_soup' && (b.kind === 'pasta' || b.kind === 'orzo')) {
-      return one(`Simmer gently, stirring now and then so the pasta does not stick, until the pasta is tender, 9 to 11 minutes. If the broth gets too low before the pasta is done, add another cup of water.`, 10, 'Simmer the noodles');
+      const minutes = b.cookMin ?? 10;
+      const noodle = Boolean(b.noodle);
+      const what = noodle ? 'noodles' : 'pasta';
+      const cue = b.cookCue ?? (noodle ? 'they are tender' : 'the pasta is tender');
+      return one(`Simmer gently, stirring now and then so the ${what} do not stick, until ${cue}, ${Math.max(2, minutes - 1)} to ${minutes + 1} minutes. If the broth gets too low before the ${what} ${noodle ? 'are' : 'is'} done, add another cup of water.`, minutes, 'Simmer the noodles');
     }
     switch (b.kind) {
-      case 'pasta':
-        return one(`Simmer uncovered over medium-low heat, stirring often and scraping the bottom so the pasta does not stick, until the pasta is tender and has absorbed most of the liquid, 10 to 12 minutes. If the ${pw} looks dry before the pasta is done, add another splash of water.`, 11, 'Simmer the pasta');
+      case 'pasta': {
+        const minutes = b.cookMin ?? 11;
+        const cue = b.cookCue ?? 'the pasta is tender and has absorbed most of the liquid';
+        return one(`Simmer uncovered over medium-low heat, stirring often and scraping the bottom so the pasta does not stick, until ${cue}, ${Math.max(2, minutes - 1)} to ${minutes + 1} minutes. If the ${pw} looks dry before the pasta is done, add another splash of water.`, minutes, 'Simmer the pasta');
+      }
       case 'orzo':
         return one(`Keep the ${pw} at a gentle simmer and cook uncovered, stirring often, until the orzo is tender and creamy and has absorbed most of the liquid, 9 to 10 minutes. Add a splash of water if it starts to stick.`, 9, 'Simmer the orzo');
       case 'couscous':
         return one(`Stir the couscous into the ${pw}, put the lid on, and take the pot off the heat. Let it stand until the couscous is tender and has absorbed the liquid, 5 minutes, then fluff it with a fork.`, 5, 'Steam the couscous');
       case 'barley':
-        return one(`Bring the ${pw} back to a boil, then cover, lower the heat, and simmer gently until the barley is tender and chewy and the liquid is mostly absorbed, about 25 minutes. Check halfway through and add a splash of water if it looks dry. Let it stand, covered, for 5 minutes before serving.`, 25, 'Simmer the barley');
+      case 'grain': {
+        const minutes = b.cookMin ?? 25;
+        const cue = b.kind === 'barley' && b.cookMin === undefined ? 'the barley is tender and chewy and the liquid is mostly absorbed' : b.cookCue ?? 'the grains are tender and the liquid is mostly absorbed';
+        return one(`Bring the ${pw} back to a boil, then cover, lower the heat, and simmer gently until ${cue}, about ${minutes} minutes. Check halfway through and add a splash of water if it looks dry. Let it stand, covered, for 5 minutes before serving.`, minutes, b.kind === 'barley' && b.cookMin === undefined ? 'Simmer the barley' : 'Simmer the grains');
+      }
+      case 'rice': {
+        if (b.cookMin === undefined && !b.cookCue) {
+          return one(`Bring the ${pw} back to a boil over medium-high heat, then cover, reduce the heat to low, and cook until the rice is tender and has absorbed the liquid, 18 minutes. Take the pot off the heat and let it stand, covered, for 8 minutes so the grains firm up, then fluff gently with a fork.`, 18, 'Simmer the rice');
+        }
+        const minutes = b.cookMin ?? 18;
+        const cue = b.cookCue ?? 'the rice is tender and has absorbed the liquid';
+        return one(`Bring the ${pw} back to a boil over medium-high heat, then cover, reduce the heat to low, and cook until ${cue}, ${minutes} minutes. Take the pot off the heat and let it stand, covered, for 8 minutes so the grains firm up, then fluff gently with a fork.`, minutes, 'Simmer the rice');
+      }
       default:
         return one(`Bring the ${pw} back to a boil over medium-high heat, then cover, reduce the heat to low, and cook until the rice is tender and has absorbed the liquid, 18 minutes. Take the pot off the heat and let it stand, covered, for 8 minutes so the grains firm up, then fluff gently with a fork.`, 18, 'Simmer the rice');
     }
@@ -1056,9 +1093,6 @@ const COLD_KITS = ['lemon_oregano', 'yogurt_garlic', 'ginger_soy', 'lime_chili',
 /** Sweet kits for pancakes, oats, toast and yogurt bowls. */
 const SWEET = ['cinnamon_spiced', 'pb_swirl', 'honey_drizzle', 'honey_butter', 'butter_cinnamon', 'greek_yogurt_swirl', 'ricotta_honey'];
 
-/** Cold sweet kits that do not need melting. */
-const SWEET_COLD = ['cinnamon_spiced', 'pb_swirl', 'honey_drizzle', 'greek_yogurt_swirl', 'ricotta_honey'];
-
 /** Savory kits that suit eggs, hashes and breakfast sandwiches. */
 const MORNING_SAVORY = [
   'garlic_herb_oil', 'paprika_breakfast', 'cheddar_scallion', 'salsa_avocado', 'taco_lime', 'salsa_cheddar', 'avocado_lime', 'chili_tomato',
@@ -1067,12 +1101,10 @@ const MORNING_SAVORY = [
   'lemon_butter', 'cajun_spice', 'bbq_spice', 'chili_garlic', 'greek_yogurt_swirl',
 ];
 
-const MORNING_ALL = [...SWEET, ...MORNING_SAVORY];
-
 /** Main ingredients for hot stove and oven dishes. */
 const HOT_HEROES = [
   'chicken_thighs', 'chicken_breast', 'ground_turkey', 'ground_beef', 'beef_stew', 'flank_steak', 'salmon', 'white_fish', 'shrimp', 'tofu',
-  'black_beans', 'chickpeas', 'white_beans', 'lentils', 'potatoes', 'sweet_potatoes', 'mushrooms',
+  'black_beans', 'chickpeas', 'white_beans', 'lentils', 'potatoes', 'sweet_potatoes', 'mushrooms', 'sausage',
 ];
 const QUICK_HEROES = HOT_HEROES.filter((id) => id !== 'beef_stew');
 
@@ -1096,7 +1128,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'skillet', picture: 'skillet', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 26, extraMin: 0, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'finish', 'serve', 'store'],
-    heroes: QUICK_HEROES, kits: SAVORY_END, sideRole: 'veg', sides: VEG_COOK, vessel: 'skillet',
+    heroes: [...QUICK_HEROES, 'squid', 'fish_steak'], kits: SAVORY_END, sideRole: 'veg', sides: VEG_COOK, vessel: 'skillet',
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Skillet`,
     desc: 'A one-pan dinner of {hero} and {veg} with bold {adj} flavor, on the table in about half an hour with only one skillet to wash.',
     serve: 'Divide the {hero} and vegetables among {n} plates or shallow bowls and spoon the sauce from the pan over each portion. Serve right away, while everything is hot and the sauce is glossy.',
@@ -1104,7 +1136,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'sheet_pan', picture: 'sheet_pan', mealTypes: ['dinner', 'lunch'], appliances: ['oven'], skill: 1, activeMin: 12, extraMin: 25, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'preheatOven', 'lineSheetPan', 'tossHero', 'spreadPan', 'bake', 'finish', 'serve', 'store'],
-    heroes: QUICK_HEROES, kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, temp: 425, bakeMin: 25,
+    heroes: [...QUICK_HEROES, 'fish_steak'], kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, temp: 425, bakeMin: 25,
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Sheet Pan`,
     desc: 'Everything roasts together on one sheet pan: {hero} and {veg} turn golden at the edges while a {adj} seasoning sinks into every bite. Minimal effort, maximum flavor, one pan to wash.',
     serve: 'Divide the {hero} and vegetables among {n} plates, scraping up every crisp bit from the pan, and spoon over the pan juices. Serve right away while the edges are still crisp.',
@@ -1112,7 +1144,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'stew', picture: 'stew', mealTypes: ['dinner'], appliances: ['stove'], skill: 2, activeMin: 30, extraMin: 25, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'liquid', 'simmer', 'finish', 'serve', 'store'],
-    heroes: HOT_HEROES, kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16], baseServings: 4,
+    heroes: [...HOT_HEROES, 'steamed_shellfish'], kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16], baseServings: 4,
     heroExtraMin: (h) => (heroAnchorOf(h) === 'beef_stew' ? 50 : 0),
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Stew`,
     desc: 'A hearty, slow-simmered stew of {hero} and {veg} in a rich {adj} broth. It is the kind of dinner that makes the whole kitchen smell like comfort food.',
@@ -1121,7 +1153,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'soup', picture: 'soup', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 1, activeMin: 25, extraMin: 18, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'liquid', 'simmer', 'finish', 'serve', 'store'],
-    heroes: HOT_HEROES, kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16], baseServings: 4,
+    heroes: [...HOT_HEROES, 'steamed_shellfish'], kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16], baseServings: 4,
     heroExtraMin: (h) => (heroAnchorOf(h) === 'beef_stew' ? 45 : 0),
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Soup`,
     desc: 'A steaming pot of {hero}, {veg}, and tender vegetables in a savory {adj} broth. It tastes like it simmered all day, but it comes together in under an hour.',
@@ -1130,7 +1162,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'curry', picture: 'curry', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 25, extraMin: 15, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'liquid', 'simmer', 'finish', 'serve', 'store'],
-    heroes: HOT_HEROES, kits: ['coconut_curry', 'spiced_tomato', 'curry_paprika', 'red_coconut', 'peanut_coconut', 'lime_chili', 'yogurt_garlic', 'tomato_cream', 'med_tomato', 'garlic_tomato', 'roasted_paprika', 'honey_butter_herb'],
+    heroes: [...HOT_HEROES, 'steamed_shellfish'], kits: ['coconut_curry', 'spiced_tomato', 'curry_paprika', 'red_coconut', 'peanut_coconut', 'lime_chili', 'yogurt_garlic', 'tomato_cream', 'med_tomato', 'garlic_tomato', 'roasted_paprika', 'honey_butter_herb'],
     sideRole: 'veg', sides: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 8], baseServings: 4,
     heroExtraMin: (h) => (heroAnchorOf(h) === 'beef_stew' ? 45 : 0),
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Curry`,
@@ -1140,7 +1172,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'pasta_toss', picture: 'pasta_toss', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 28, extraMin: 0, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'cookBase', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'combine', 'finish', 'serve', 'store'],
-    heroes: QUICK_HEROES, kits: SAVORY_END, sideRole: 'base', bases: ['pasta', 'spaghetti', 'ziti', 'orzo'], vegs: VEG_COOK, vessel: 'skillet', baseStyle: 'toss',
+    heroes: [...QUICK_HEROES, 'squid', 'fish_steak'], kits: SAVORY_END, sideRole: 'base', bases: ['pasta', 'spaghetti', 'ziti', 'orzo'], vegs: VEG_COOK, vessel: 'skillet', baseStyle: 'toss',
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} ${n.base}`,
     desc: 'A fast weeknight pasta: {base} tossed with browned {hero}, {veg}, and a glossy {adj} sauce that clings to every piece, finished with a splash of starchy pasta water.',
     serve: 'Twirl the pasta into warm bowls or plates, making sure each portion gets its share of {hero} and vegetables, and finish with a drizzle of olive oil and a crack of black pepper.',
@@ -1164,7 +1196,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'stir_fry', picture: 'stir_fry', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 28, extraMin: 0, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'cookBase', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'combine', 'finish', 'serve', 'store'],
-    heroes: QUICK_HEROES, kits: SAVORY_END, sideRole: 'base', bases: ['rice'], vegs: VEG_COOK, vessel: 'wok', baseStyle: 'plate',
+    heroes: [...QUICK_HEROES, 'squid'], kits: SAVORY_END, sideRole: 'base', bases: ['rice'], vegs: VEG_COOK, vessel: 'wok', baseStyle: 'plate',
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Stir-Fry over ${n.base}`,
     desc: 'A fast, high-heat stir-fry of {hero} and {veg} in a {adj} glaze, served over fluffy {base}. Everything cooks in minutes, so start the rice before the wok gets hot.',
     serve: 'Spoon the {base} into {n} bowls and pile the stir-fry on top, making sure every bowl gets its share of sauce. Eat right away, while the vegetables are still bright and crisp-tender.',
@@ -1172,7 +1204,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'fried_rice', picture: 'fried_rice', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 30, extraMin: 0, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'cookBase', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'combine', 'finish', 'serve', 'store'],
-    heroes: QUICK_HEROES, kits: ['ginger_soy', 'scallion_ginger', 'honey_soy', 'lime_chili', 'peanut_coconut', 'chili_garlic', ...FINISH_KITS], sideRole: 'base', bases: ['rice'], vegs: VEG_COOK, vessel: 'wok', baseStyle: 'toss',
+    heroes: [...QUICK_HEROES, 'squid'], kits: ['ginger_soy', 'scallion_ginger', 'honey_soy', 'lime_chili', 'peanut_coconut', 'chili_garlic', ...FINISH_KITS], sideRole: 'base', bases: ['rice'], vegs: VEG_COOK, vessel: 'wok', baseStyle: 'toss',
     name: (n) => `${n.adj} ${n.hero} Fried Rice with ${n.veg}`,
     desc: 'Cold cooked rice is the secret to this {adj} fried rice, tossed in a hot wok with {hero}, {veg}, and a savory glaze. Every grain gets a little color and a lot of flavor.',
     serve: 'Pile the fried rice into bowls and serve right away, while the rice is hot and the edges of the {hero} are still crisp. A drizzle of chili oil or hot sauce is a welcome extra.',
@@ -1180,7 +1212,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'tacos', picture: 'tacos', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 1, activeMin: 28, extraMin: 0, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'warmTortillas', 'assembleTacos', 'finish', 'serve', 'store'],
-    heroes: QUICK_HEROES, kits: [...TACO_KITS, ...FINISH_KITS],
+    heroes: [...QUICK_HEROES, 'fish_steak'], kits: [...TACO_KITS, ...FINISH_KITS],
     sideRole: 'base', bases: ['corn_tortillas', 'flour_tortillas'], vegs: ['bell_pepper', 'zucchini', 'spinach', 'corn', 'mushrooms', 'tomatoes', 'frozen_butternut_squash'], vessel: 'skillet',
     name: (n) => `${n.adj} ${n.hero} Tacos with ${n.veg}`,
     desc: 'Soft, warm tortillas piled with {adj} {hero} and {veg} cooked down in a smoky, savory sauce. Set everything out in the middle of the table and let everyone build their own.',
@@ -1207,7 +1239,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'risotto', picture: 'risotto', mealTypes: ['dinner'], appliances: ['stove'], skill: 3, activeMin: 32, extraMin: 0, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'addBase', 'liquid', 'kitAdd', 'finish', 'serve', 'store'],
-    heroes: ['chicken_breast', 'chicken_thighs', 'shrimp', 'white_fish', 'tofu', 'chickpeas', 'white_beans', 'lentils', 'mushrooms', 'salmon'], kits: SAVORY_END,
+    heroes: ['chicken_breast', 'chicken_thighs', 'shrimp', 'white_fish', 'tofu', 'chickpeas', 'white_beans', 'lentils', 'mushrooms', 'salmon', 'sausage'], kits: SAVORY_END,
     sideRole: 'base', bases: ['rice'], vegs: VEG_COOK, vessel: 'saucepan', liquid: ['vegetable_broth', 24],
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Risotto`,
     desc: 'A creamy, slow-stirred risotto with tender {hero}, {veg}, and a {adj} flavor that melts into every grain. Stirring is the secret: the rice releases its starch and turns silky.',
@@ -1217,7 +1249,7 @@ export const FORMATS: FormatDef[] = [
     key: 'noodle_soup', picture: 'noodle_soup', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 25, extraMin: 18, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'liquid', 'simmer', 'addBase', 'simmerRice', 'finish', 'serve', 'store'],
     heroes: HOT_HEROES.filter((id) => id !== 'ground_beef' && id !== 'beef_stew' && id !== 'flank_steak' && id !== 'black_beans'), kits: SAVORY,
-    sideRole: 'base', bases: ['spaghetti', 'pasta', 'orzo', 'couscous'], vegs: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16], baseServings: 4,
+    sideRole: 'base', bases: ['spaghetti', 'pasta', 'orzo', 'couscous', 'noodles'], vegs: VEG_COOK, vessel: 'pot', liquid: ['vegetable_broth', 16], baseServings: 4,
     heroExtraMin: (h) => (heroAnchorOf(h) === 'beef_stew' ? 40 : 0),
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Noodle Soup`,
     desc: 'A comforting bowl of broth, tender {hero}, {veg}, and noodles that soak up a {adj} broth. Slurp-worthy, warming, and made in one pot.',
@@ -1226,7 +1258,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'air_fryer', picture: 'air_fryer', mealTypes: ['dinner', 'lunch'], appliances: ['air_fryer'], skill: 1, activeMin: 12, extraMin: 18, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'preheatAirFryer', 'tossHero', 'airFry', 'finish', 'serve', 'store'],
-    heroes: QUICK_HEROES, kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, temp: 400, bakeMin: 18,
+    heroes: [...QUICK_HEROES, 'fish_steak'], kits: SAVORY, sideRole: 'veg', sides: VEG_COOK, temp: 400, bakeMin: 18,
     name: (n) => `${n.adj} Air-Fryer ${n.hero} & ${n.veg}`,
     desc: 'Crisp, golden {hero} and tender {veg} straight from the air fryer basket, coated in a {adj} seasoning. It is faster than the oven and uses barely any oil.',
     serve: 'Divide the {hero} and vegetables among {n} plates and serve right away, while the edges are still crisp. Add a squeeze of lemon or a spoonful of yogurt on the side if you like.',
@@ -1265,7 +1297,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'foil_pack', picture: 'foil_pack', mealTypes: ['dinner', 'lunch'], appliances: ['oven'], skill: 1, activeMin: 15, extraMin: 20, leftoverFriendly: false,
     phases: ['prep', 'kitPrep', 'preheatOven', 'lineSheetPan', 'foilPack', 'bake', 'finish', 'serve', 'store'],
-    heroes: ['salmon', 'white_fish', 'shrimp', 'chicken_breast', 'chicken_thighs', 'tofu'], kits: SAVORY,
+    heroes: ['salmon', 'white_fish', 'shrimp', 'chicken_breast', 'chicken_thighs', 'tofu', 'fish_steak'], kits: SAVORY,
     sideRole: 'veg', sides: VEG_COOK, temp: 400, bakeMin: 20, fixed: [['olive_oil', 2]],
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Foil Packs`,
     desc: 'Juicy {hero} and {veg} steamed together in a sealed foil pack with {adj} seasoning and a splash of olive oil. There is almost no cleanup, and the flavor stays locked inside.',
@@ -1338,7 +1370,7 @@ export const FORMATS: FormatDef[] = [
   {
     key: 'grain_bowl', picture: 'grain_bowl', mealTypes: ['dinner', 'lunch'], appliances: ['stove'], skill: 2, activeMin: 26, extraMin: 0, leftoverFriendly: true,
     phases: ['prep', 'kitPrep', 'cookBase', 'aromatics', 'brown', 'addVeg', 'kitAdd', 'combine', 'finish', 'serve', 'store'],
-    heroes: QUICK_HEROES, kits: SAVORY_END, sideRole: 'base', bases: ['rice', 'couscous', 'orzo', 'barley'], vegs: VEG_ANY, vessel: 'skillet', baseStyle: 'plate',
+    heroes: [...QUICK_HEROES, 'fish_steak'], kits: SAVORY_END, sideRole: 'base', bases: ['rice', 'couscous', 'orzo', 'barley'], vegs: VEG_ANY, vessel: 'skillet', baseStyle: 'plate',
     name: (n) => `${n.adj} ${n.hero} & ${n.veg} Grain Bowl`,
     desc: 'A build-your-own-style bowl with a fluffy {base} base, sauteed {adj} {hero}, and {veg} piled on top. It has the balance of a restaurant bowl, made at home for a fraction of the price.',
     serve: 'Fluff the {base} and divide it among deep bowls, then spoon the {hero} and vegetables over the top. Serve with extra sauce, a squeeze of lemon, and a fork for digging in.',
@@ -1496,6 +1528,7 @@ export const FORMATS: FormatDef[] = [
     key: 'baked_oatmeal', picture: 'baked_oatmeal', mealTypes: ['breakfast'], appliances: ['oven'], skill: 1, activeMin: 12, extraMin: 30, leftoverFriendly: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'preheatOven', 'bakeOats', 'rest', 'finish', 'serve', 'store'],
     heroes: ['oats'], kits: SWEET, sideRole: 'veg', sides: FRUIT, temp: 375, baseServings: 4, vessel: 'baking dish',
+    ok: (_hero, _kit, vegId) => ['apple', 'pear', 'plum', 'peach', 'cherry', 'apricot', 'berry', 'banana', 'mango', 'frozen_fruit'].includes(SIDES[vegId]?.family ?? ''),
     name: (n) => `${n.adj} Baked Oatmeal with ${n.side}`,
     desc: 'A golden, baked oatmeal studded with {side} and sweet {adj} flavor. It slices like a cake, feeds a crowd, and reheats beautifully all week.',
     serve: 'Cut the baked oatmeal into squares and serve them warm, with a little extra {side} and a drizzle of honey or a spoonful of yogurt on top if you like.',
@@ -1615,6 +1648,7 @@ export const FORMATS: FormatDef[] = [
     key: 'rice_porridge', picture: 'rice_porridge', mealTypes: ['breakfast'], appliances: ['stove'], skill: 1, activeMin: 10, extraMin: 25, leftoverFriendly: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'simmerPorridge', 'finish', 'serve', 'store'],
     heroes: ['rice'], kits: SWEET, sideRole: 'veg', sides: FRUIT, vessel: 'saucepan',
+    ok: (_hero, _kit, vegId) => ['apple', 'pear', 'plum', 'peach', 'cherry', 'apricot', 'berry', 'banana', 'mango', 'pineapple', 'papaya', 'frozen_fruit'].includes(SIDES[vegId]?.family ?? ''),
     name: (n) => `${n.adj} Rice Porridge with ${n.side}`,
     desc: 'A soft, comforting rice porridge simmered until creamy, then topped with {side} and {adj} flavor. It is gentle, filling, and costs almost nothing to make.',
     serve: 'Spoon the porridge into bowls and add the {side} on top. Serve warm, with an extra drizzle of honey or a pinch of cinnamon if you like.',
@@ -1632,6 +1666,7 @@ export const FORMATS: FormatDef[] = [
     key: 'energy_bites', picture: 'energy_bites', mealTypes: ['snack'], appliances: [], skill: 1, activeMin: 12, extraMin: 0, leftoverFriendly: true, noCook: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'mixBites', 'finish', 'serve', 'store'],
     heroes: ['oats'], kits: ['pb_swirl', 'honey_drizzle', 'cinnamon_spiced', 'ricotta_honey'], sideRole: 'veg', sides: ['bananas', 'apples'],
+    ok: (_hero, _kit, vegId) => ['banana', 'apple'].includes(SIDES[vegId]?.family ?? ''),
     name: (n) => `${n.adj} No-Bake Energy Bites with ${n.side}`,
     desc: 'Chewy, bite-size energy bites made from oats, {side}, and {adj} flavor. They take minutes to mix, need no baking, and are perfect for lunch boxes and afternoon slumps.',
     serve: 'Keep the bites in a covered container in the fridge and grab one or two whenever you need a boost. They are best cold and firm.',
@@ -1650,6 +1685,7 @@ export const FORMATS: FormatDef[] = [
     key: 'pancakes', picture: 'pancakes', mealTypes: ['breakfast'], appliances: ['stove'], skill: 2, activeMin: 25, extraMin: 0, leftoverFriendly: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'mixBatter', 'griddle', 'finish', 'serve', 'store'],
     heroes: ['pancake_mix'], kits: SWEET, sideRole: 'veg', sides: FRUIT, fixed: [['eggs', 2], ['butter', 1]], liquid: ['milk', 0.5], vessel: 'griddle',
+    ok: (_hero, _kit, vegId) => !['citrus', 'melon', 'grape'].includes(SIDES[vegId]?.family ?? ''),
     name: (n) => `${n.adj} Pancakes with ${n.side}`,
     desc: 'Fluffy, golden pancakes with {side} folded right into the batter and {adj} flavor in every bite. They puff up tall and taste like a weekend treat, even on a Tuesday.',
     serve: 'Stack the pancakes on warm plates and add a little extra {side} on top. Serve right away with butter and syrup, or roll them up for a breakfast on the go.',
@@ -1658,6 +1694,7 @@ export const FORMATS: FormatDef[] = [
     key: 'french_toast', picture: 'french_toast', mealTypes: ['breakfast'], appliances: ['stove'], skill: 2, activeMin: 22, extraMin: 0, leftoverFriendly: true, strictVariety: true,
     phases: ['prep', 'kitPrep', 'soakBread', 'griddle', 'finish', 'serve', 'store'],
     heroes: ['bread'], kits: SWEET, sideRole: 'veg', sides: FRUIT, fixed: [['eggs', 2], ['butter', 1]], liquid: ['milk', 0.5], vessel: 'griddle',
+    ok: (_hero, _kit, vegId) => !['citrus', 'melon', 'grape'].includes(SIDES[vegId]?.family ?? ''),
     name: (n) => `${n.adj} French Toast with ${n.side}`,
     desc: 'Golden, custardy French toast with {side} and {adj} flavor. It turns day-old bread into a breakfast that feels like a special occasion.',
     serve: 'Serve the French toast hot, with the {side} spooned over the top and a little extra butter or syrup if you like. It is best straight from the pan.',
@@ -1705,39 +1742,87 @@ function pickBase(format: FormatDef, heroId: string, kit: FlavorKit, vegId: stri
   return candidates[hash32(key) % candidates.length];
 }
 
-/** Every valid (format, hero, kit, veg) combination for one meal type. */
-function buildPool(mealType: MealType): PoolEntry[] {
-  const pool: PoolEntry[] = [];
+interface PoolSpec {
+  format: FormatDef;
+  mealType: MealKey;
+  heroes: HeroDef[];
+  kits: FlavorKit[];
+  sides: SideDef[];
+  /** heroes.length * kits.length * sides.length: the number of boxes in this format. */
+  weight: number;
+}
+
+/** One sampling box per format: every hero x kit x side combination has the same chance. */
+function buildSpecs(mealType: MealType): PoolSpec[] {
+  const specs: PoolSpec[] = [];
   for (const format of FORMATS) {
     if (!format.mealTypes.includes(mealType)) continue;
     const heroIds = expandAnchored(format.heroes ?? Object.keys(HEROES), EXTRA_HEROES_BY_ANCHOR);
     const sideIds = format.sideRole === 'veg'
       ? expandAnchored(format.sides ?? [], EXTRA_SIDES_BY_ANCHOR)
       : expandAnchored(format.vegs ?? [], EXTRA_SIDES_BY_ANCHOR);
-    for (const heroId of heroIds) {
-      const hero = HEROES[heroId];
-      if (!hero) continue;
-      for (const kitId of new Set(format.kits)) {
-        const kit = KIT_BY_ID[kitId];
-        if (!kit) continue;
-        if (kitHas(kit, heroId) || kitHas(kit, heroAnchorOf(heroId))) continue;
-        // Steaks are sliced and returned at the end; never pick them for a mixed bake.
-        if (format.phases.includes('mixBake') && format.phases.includes('bake') && heroAnchorOf(heroId) === 'flank_steak') continue;
-        if (format.liquid && kitHas(kit, format.liquid[0])) continue;
-        for (const vegId of sideIds) {
-          if (vegId === heroId) continue;
-          const veg = SIDES[vegId];
-          if (!veg) continue;
-          if (kitHas(kit, vegId) || kitHas(kit, sideAnchorOf(vegId))) continue;
-          if (format.ok && !format.ok(hero, kit, vegId)) continue;
-          const base = format.sideRole === 'base' ? pickBase(format, heroId, kit, vegId, `${format.key}|${heroId}|${kitId}|${vegId}`) : null;
-          if (format.sideRole === 'base' && !base) continue;
-          pool.push({ format, mealType, hero, kit, veg, base: base ?? (undefined as unknown as BaseDef) });
-        }
-      }
+    const heroes: HeroDef[] = [];
+    const seenHeroes = new Set<string>();
+    for (const id of heroIds) {
+      const item = HEROES[id];
+      if (!item || seenHeroes.has(id)) continue;
+      seenHeroes.add(id);
+      heroes.push(item);
     }
+    const sides: SideDef[] = [];
+    const seenSides = new Set<string>();
+    for (const id of sideIds) {
+      const item = SIDES[id];
+      if (!item || seenSides.has(id)) continue;
+      seenSides.add(id);
+      sides.push(item);
+    }
+    const kits: FlavorKit[] = [];
+    const seenKits = new Set<string>();
+    for (const id of format.kits) {
+      const item = KIT_BY_ID[id];
+      if (!item || seenKits.has(id)) continue;
+      seenKits.add(id);
+      kits.push(item);
+    }
+    if (heroes.length === 0 || kits.length === 0 || sides.length === 0) continue;
+    specs.push({ format, mealType, heroes, kits, sides, weight: heroes.length * kits.length * sides.length });
   }
-  return pool;
+  return specs;
+}
+
+/** Formats that simmer their hero in liquid long enough to cook dried pulses and legumes. */
+const SIMMER_FORMATS = new Set(['stew', 'soup', 'curry', 'chili', 'pilaf', 'slow_cooker', 'pressure_cooker', 'rice_cooker']);
+
+/** Draws one hero, kit and side from a format box and applies the same rules the full pool used. */
+function drawEntry(spec: PoolSpec, rng: () => number): PoolEntry | null {
+  const { format } = spec;
+  const hero = spec.heroes[Math.floor(rng() * spec.heroes.length)];
+  const kit = spec.kits[Math.floor(rng() * spec.kits.length)];
+  const veg = spec.sides[Math.floor(rng() * spec.sides.length)];
+  if (!hero || !kit || !veg) return null;
+  if (hero.needsSimmer && !SIMMER_FORMATS.has(format.key)) return null;
+  if (kitHas(kit, hero.id) || kitHas(kit, heroAnchorOf(hero.id))) return null;
+  // Steaks are sliced and returned at the end; never pick them for a mixed bake.
+  if (format.phases.includes('mixBake') && format.phases.includes('bake') && heroAnchorOf(hero.id) === 'flank_steak') return null;
+  if (format.liquid && kitHas(kit, format.liquid[0])) return null;
+  if (veg.id === hero.id) return null;
+  if (kitHas(kit, veg.id) || kitHas(kit, sideAnchorOf(veg.id))) return null;
+  if (format.ok && !format.ok(hero, kit, veg.id)) return null;
+  const base = format.sideRole === 'base' ? pickBase(format, hero.id, kit, veg.id, `${format.key}|${hero.id}|${kit.id}|${veg.id}`) : null;
+  if (format.sideRole === 'base' && !base) return null;
+  return { format, mealType: spec.mealType, hero, kit, veg, base: base ?? (undefined as unknown as BaseDef) };
+}
+
+const specCache = new Map<MealType, PoolSpec[]>();
+
+function getSpecs(mealType: MealType): PoolSpec[] {
+  let specs = specCache.get(mealType);
+  if (!specs) {
+    specs = buildSpecs(mealType);
+    specCache.set(mealType, specs);
+  }
+  return specs;
 }
 
 function fillTemplate(template: string, parts: NameParts, servings: number): string {
@@ -1854,34 +1939,176 @@ export function buildGeneratedRecipe(entry: PoolEntry): Recipe {
   return recipe;
 }
 
-function shuffle<T>(items: T[], seed: number): T[] {
-  const rnd = mulberry32(seed);
-  for (let i = items.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rnd() * (i + 1));
-    const tmp = items[i];
-    items[i] = items[j];
-    items[j] = tmp;
-  }
-  return items;
+interface DrawStream {
+  specs: PoolSpec[];
+  totalWeight: number;
+  rnd: () => number;
 }
 
-const poolCache = new Map<MealType, PoolEntry[]>();
+const STEP_STOP_WORDS = new Set(
+  'the a an and or to in of with for on until into it is are be as at from that this then about over if so you your they their them not but while when once all any more some just very can will should use using used off out up down through each other also than need needs'.split(
+    ' ',
+  ),
+);
 
-/** The full pool for a meal type (cached after the first call). */
-export function getPool(mealType: MealType): PoolEntry[] {
-  let pool = poolCache.get(mealType);
-  if (!pool) {
-    pool = buildPool(mealType);
-    poolCache.set(mealType, pool);
+/** Unique meaningful words of a recipe's steps, used to keep same-style instructions from repeating. */
+function stepWords(recipe: Recipe): Set<string> {
+  const text = recipe.steps
+    .map((step) => step.text)
+    .join(' ')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ');
+  const words = new Set<string>();
+  for (const word of text.split(/\s+/)) {
+    if (word.length > 2 && !STEP_STOP_WORDS.has(word)) words.add(word);
   }
-  return pool;
+  return words;
+}
+
+function wordOverlap(a: Set<string>, b: Set<string>): number {
+  let shared = 0;
+  for (const word of a) if (b.has(word)) shared += 1;
+  return shared / (a.size + b.size - shared);
+}
+
+/** True when a recipe name repeats a word, including a hyphenated tail ("Lemon-Butter Butter Beans"). */
+function hasRepeatedWord(name: string): boolean {
+  const words = name
+    .toLowerCase()
+    .split(/\s+/)
+    .map((word) => word.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
+    .filter((word) => word.length > 0);
+  for (let i = 0; i + 1 < words.length; i += 1) {
+    const a = words[i];
+    const b = words[i + 1];
+    if (a === b) return true;
+    if (a.includes('-') && a.endsWith(`-${b}`)) return true;
+    if (b.includes('-') && b.startsWith(`${a}-`)) return true;
+  }
+  return false;
+}
+
+/** Upper bound on recipes a format can hold before the (format, hero, kit) rule bites. */
+function formatCapacity(spec: PoolSpec): number {
+  const heroes = spec.heroes.length;
+  const kits = spec.kits.length;
+  if (spec.format.strictVariety) return Math.min(heroes * kits, heroes * spec.sides.length);
+  return heroes * kits;
 }
 
 /**
- * Builds the generated library. The pool for each meal type is shuffled with a
- * fixed seed and scanned once; a combination is accepted only when its meal
- * type has no recipe with the same (format, hero, kit), (format, hero, veg) or
- * (format, kit, veg), and no recipe anywhere has the same name.
+ * Smallest number of recipes a format gets in one meal type before the weighted
+ * share starts. Small breakfast and salad styles would otherwise never be drawn
+ * from boxes thousands of times larger than theirs.
+ */
+function formatFloor(format: FormatDef, meal: MealKey): number {
+  const key = format.key;
+  if (meal === 'snack') {
+    if (key === 'snack_plate') return 40;
+    if (key === 'energy_bites') return 4;
+    if (key === 'hummus_plate') return 16;
+    if (key === 'yogurt_bowl') return 18;
+    if (key === 'fruit_bowl') return 30;
+    if (key === 'breakfast_smoothie') return 30;
+    if (key === 'cottage_bowl') return 12;
+    return 2;
+  }
+  if (format.strictVariety) {
+    switch (key) {
+      case 'energy_bites': return 4;
+      case 'stovetop_oatmeal':
+      case 'microwave_oatmeal':
+      case 'baked_oatmeal':
+      case 'overnight_oats':
+      case 'rice_porridge':
+      case 'pancakes':
+      case 'french_toast':
+        return 7;
+      case 'yogurt_parfait': return 40;
+      case 'yogurt_bowl': return 40;
+      case 'cottage_bowl': return 40;
+      case 'fruit_bowl': return 92;
+      case 'breakfast_smoothie': return 92;
+      case 'hummus_plate': return 16;
+      case 'snack_plate': return 46;
+      case 'toast_plate': return 70;
+      case 'dinner_board': return 110;
+      case 'baked_potato': return 70;
+      case 'warm_salad': return 70;
+      case 'green_salad':
+      case 'grain_salad':
+      case 'pasta_salad':
+        return 70;
+      case 'wrap': return 70;
+      case 'sandwich': return 70;
+      case 'breakfast_sandwich': return 40;
+      default: return 20;
+    }
+  }
+  return 6;
+}
+
+/** Splits a meal quota between its formats: a floor each, then a share by box count, capped by capacity. */
+function allocateTargets(specs: PoolSpec[], meal: MealKey, quota: number): number[] {
+  const caps = specs.map(formatCapacity);
+  let floors = specs.map((spec, i) => Math.min(caps[i], formatFloor(spec.format, meal)));
+  const floorSum = floors.reduce((sum, n) => sum + n, 0);
+  if (floorSum > quota && floorSum > 0) {
+    // Very small quota: keep at least one recipe per format and share the rest.
+    const first = Math.min(specs.length, quota);
+    floors = specs.map((_, i) => (i < first ? 1 : 0));
+  }
+  const targets = floors.slice();
+  let left = quota - targets.reduce((sum, n) => sum + n, 0);
+  while (left > 0) {
+    const open = specs.map((_, i) => i).filter((i) => targets[i] < caps[i]);
+    if (open.length === 0) break;
+    const weightSum = open.reduce((sum, i) => sum + specs[i].weight, 0);
+    const shares = open.map((i) => ({
+      i,
+      exact: weightSum > 0 ? (left * specs[i].weight) / weightSum : left / open.length,
+    }));
+    const overflow = shares.filter((share) => share.exact >= caps[share.i] - targets[share.i] - 1e-9);
+    if (overflow.length > 0) {
+      let filled = 0;
+      for (const share of overflow) {
+        const room = caps[share.i] - targets[share.i];
+        targets[share.i] += room;
+        filled += room;
+      }
+      left -= filled;
+      if (filled === 0) break;
+      continue;
+    }
+    let used = 0;
+    const remainders: Array<{ i: number; frac: number }> = [];
+    for (const share of shares) {
+      const whole = Math.floor(share.exact);
+      targets[share.i] += whole;
+      used += whole;
+      remainders.push({ i: share.i, frac: share.exact - whole });
+    }
+    let rest = left - used;
+    remainders.sort((a, b) => b.frac - a.frac);
+    for (const item of remainders) {
+      if (rest <= 0) break;
+      if (targets[item.i] < caps[item.i]) {
+        targets[item.i] += 1;
+        rest -= 1;
+      }
+    }
+    left = rest;
+    if (rest > 0) break;
+  }
+  return targets;
+}
+
+/**
+ * Builds the generated library. Each meal type splits its quota between its
+ * format boxes with a fixed seed, draws combinations from each box, and accepts
+ * one only when the meal type has no recipe with the same (format, hero, kit),
+ * no recipe with the same (format, hero, veg) in simple assembly formats, and no
+ * recipe anywhere has the same name.
  */
 export function generateRecipes(options: { quotas?: Partial<Record<MealKey, number>>; seed?: number; total?: number } = {}): Recipe[] {
   const seed = options.seed ?? 20261227;
@@ -1894,64 +2121,135 @@ export function generateRecipes(options: { quotas?: Partial<Record<MealKey, numb
     lunch: options.quotas?.lunch ?? 0,
   };
   if (options.quotas?.lunch === undefined) quotas.lunch = Math.max(0, total - quotas.breakfast - quotas.snack - quotas.dinner);
+  else quotas.lunch = options.quotas.lunch;
 
-  const cursors: Record<MealKey, number> = { dinner: 0, lunch: 0, breakfast: 0, snack: 0 };
-  const shuffles: Record<MealKey, PoolEntry[]> = { dinner: [], lunch: [], breakfast: [], snack: [] };
+  const streams: Record<MealKey, DrawStream> = {} as Record<MealKey, DrawStream>;
   for (const meal of MEAL_ORDER) {
-    shuffles[meal] = shuffle([...getPool(meal)], (seed ^ hash32(`pool|${meal}`)) >>> 0);
+    const specs = getSpecs(meal);
+    streams[meal] = {
+      specs,
+      totalWeight: specs.reduce((sum, spec) => sum + spec.weight, 0),
+      rnd: mulberry32((seed ^ hash32(`pool|${meal}`)) >>> 0),
+    };
   }
+
   // Library-wide rules: one recipe per (format, hero, kit), plus one per
-  // (format, hero, veg) for simple assembly formats, plus unique names.
+  // (format, hero, veg) and per (format, hero, veg family) for simple assembly
+  // formats (so two nearly identical fruit varieties never share a kit and a
+  // style), plus unique names.
   const heroKit = new Set<string>();
   const heroVeg = new Set<string>();
+  const heroFamily = new Set<string>();
+  const heroSteps = new Map<string, Array<Set<string>>>();
   const usedNames = new Set<string>();
   const recipes: Recipe[] = [];
   const counts: Record<MealKey, number> = { dinner: 0, lunch: 0, breakfast: 0, snack: 0 };
 
-  const tryAccept = (meal: MealKey): boolean => {
-    const list = shuffles[meal];
-    while (cursors[meal] < list.length) {
-      const entry = list[cursors[meal]];
-      cursors[meal] += 1;
-      const { format, hero, kit, veg, base } = entry;
-      const hk = `${format.key}|${hero.id}|${kit.id}`;
-      if (heroKit.has(hk)) continue;
-      if (format.strictVariety) {
-        const hv = `${format.key}|${hero.id}|${veg.id}`;
-        if (heroVeg.has(hv)) continue;
-      }
-      const parts: NameParts = {
-        adj: kit.adj,
-        hero: hero.label,
-        side: format.sideRole === 'veg' ? veg.label : base.label,
-        veg: veg.label,
-        base: base ? base.label : '',
-      };
-      const name = format.name(parts);
-      if (usedNames.has(name)) continue;
-      heroKit.add(hk);
-      if (format.strictVariety) heroVeg.add(`${format.key}|${hero.id}|${veg.id}`);
-      usedNames.add(name);
-      recipes.push(buildGeneratedRecipe(entry));
-      counts[meal] += 1;
-      return true;
+  const drawSpec = (stream: DrawStream): PoolSpec | null => {
+    if (stream.specs.length === 0 || stream.totalWeight <= 0) return null;
+    let r = stream.rnd() * stream.totalWeight;
+    for (const spec of stream.specs) {
+      if (r < spec.weight) return spec;
+      r -= spec.weight;
     }
-    return false;
+    return stream.specs[stream.specs.length - 1];
   };
 
-  // Pass 1: fill each meal type up to its quota, in order.
+  const accept = (meal: MealKey, entry: PoolEntry): boolean => {
+    const { format, hero, kit, veg, base } = entry;
+    const hk = `${format.key}|${hero.id}|${kit.id}`;
+    if (heroKit.has(hk)) return false;
+    let hv = '';
+    let hf = '';
+    if (format.strictVariety) {
+      hv = `${format.key}|${hero.id}|${veg.id}`;
+      if (heroVeg.has(hv)) return false;
+      hf = `${format.key}|${hero.id}|${veg.family ?? sideAnchorOf(veg.id)}`;
+      if (heroFamily.has(hf)) return false;
+    }
+    const parts: NameParts = {
+      adj: kit.adj,
+      hero: hero.label,
+      side: format.sideRole === 'veg' ? veg.label : base.label,
+      veg: veg.label,
+      base: base ? base.label : '',
+    };
+    const name = format.name(parts);
+    if (usedNames.has(name) || hasRepeatedWord(name)) return false;
+    // Simple assembly styles must not repeat the same instructions with only a new fruit or
+    // sauce name; compare word sets inside each (format, hero) group before accepting.
+    let built: Recipe | null = null;
+    if (format.strictVariety) {
+      built = buildGeneratedRecipe(entry);
+      const bucketKey = `${format.key}|${hero.id}`;
+      const words = stepWords(built);
+      const bucket = heroSteps.get(bucketKey);
+      if (bucket) {
+        for (const other of bucket) {
+          if (wordOverlap(words, other) > 0.87) return false;
+        }
+        bucket.push(words);
+      } else {
+        heroSteps.set(bucketKey, [words]);
+      }
+    }
+    heroKit.add(hk);
+    if (format.strictVariety) {
+      heroVeg.add(hv);
+      heroFamily.add(hf);
+    }
+    usedNames.add(name);
+    recipes.push(built ?? buildGeneratedRecipe(entry));
+    counts[meal] += 1;
+    return true;
+  };
+
+  const fillFormat = (meal: MealKey, spec: PoolSpec, target: number): void => {
+    const stream = streams[meal];
+    let made = 0;
+    let tries = 0;
+    const limit = Math.max(4000, target * 300);
+    while (made < target && tries < limit) {
+      tries += 1;
+      const entry = drawEntry(spec, stream.rnd);
+      if (entry && accept(meal, entry)) made += 1;
+    }
+  };
+
+  const fillAny = (meal: MealKey, quota: number, maxTries: number): void => {
+    const stream = streams[meal];
+    let tries = 0;
+    while (counts[meal] < quota && tries < maxTries) {
+      tries += 1;
+      const spec = drawSpec(stream);
+      if (!spec) break;
+      const entry = drawEntry(spec, stream.rnd);
+      if (entry && accept(meal, entry)) tries = 0;
+    }
+  };
+
+  // Pass 1: each format fills its own target share of the meal quota.
+  const targets: Record<MealKey, number[]> = {} as Record<MealKey, number[]>;
   for (const meal of MEAL_ORDER) {
-    while (counts[meal] < quotas[meal]) {
-      if (!tryAccept(meal)) break;
+    const stream = streams[meal];
+    targets[meal] = allocateTargets(stream.specs, meal, quotas[meal] ?? 0);
+    for (let i = 0; i < stream.specs.length; i += 1) {
+      if ((targets[meal][i] ?? 0) > 0) fillFormat(meal, stream.specs[i], targets[meal][i]);
     }
   }
-  // Pass 2: top up to the total from whatever pool still has room.
+  // Pass 2: a meal whose formats could not reach their targets draws freely from its boxes.
+  for (const meal of MEAL_ORDER) {
+    if (counts[meal] < quotas[meal]) fillAny(meal, quotas[meal], Math.max(400_000, (quotas[meal] || 1) * 600));
+  }
+  // Pass 3: top up to the total from whatever meal still has room (used when quotas are scaled).
   let progress = true;
   while (recipes.length < total && progress) {
     progress = false;
     for (const meal of MEAL_ORDER) {
       if (recipes.length >= total) break;
-      if (tryAccept(meal)) progress = true;
+      const before = counts[meal];
+      fillAny(meal, before + 1, 4000);
+      if (counts[meal] > before) progress = true;
     }
   }
   return recipes;

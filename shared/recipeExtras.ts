@@ -8,6 +8,7 @@
 // style fits the new ingredient.
 // ---------------------------------------------------------------------------
 import type { BaseDef, HeroDef, SideDef } from './recipeData';
+import { CATALOG_BASES, CATALOG_HEROES, CATALOG_SIDES } from './recipeExtrasCatalog';
 
 export type ExtraHero = HeroDef & { anchor: string };
 export type ExtraSide = SideDef & { anchor: string };
@@ -92,11 +93,11 @@ const fishFillet = (
       : `Add the ${lower} and cook until the bottom turns golden and the flesh looks opaque halfway up, 3 to 4 minutes, then turn gently and cook 2 to 3 minutes more, until the fish flakes easily.`,
     brownMin: 7,
     simmerCue: fatty
-      ? `until the ${lower} flakes with a fork and is just opaque in the center, 8 to 10 minutes`
-      : `until the ${lower} flakes easily with a fork, 8 to 10 minutes`,
+      ? 'until the fish flakes with a fork and is just opaque in the center, 8 to 10 minutes'
+      : 'until the fish flakes easily with a fork, 8 to 10 minutes',
     bakeCue: fatty
-      ? `until the ${lower} flakes with a fork and is just opaque in the center, 125 to 135°F`
-      : `until the ${lower} flakes easily with a fork and is opaque all the way through`,
+      ? 'until the fish flakes with a fork and is just opaque in the center, 125 to 135°F'
+      : 'until the fish flakes easily with a fork and is opaque all the way through',
   });
 
 // ----- Stews, steaks, tofu, beans, lentils, vegetables ---------------------
@@ -168,6 +169,7 @@ const lentilHero = (id: string, label: string, lower: string, simmerCue: string)
     qty: 6,
     anchor: 'lentils',
     protein: true,
+    needsSimmer: true,
     prep: `Rinse the ${lower} in a fine-mesh sieve under cool water and pick out any small stones or debris.`,
     brown: `Add the ${lower} and stir for 1 minute so every lentil is coated in the oil and seasonings.`,
     brownMin: 1,
@@ -246,7 +248,7 @@ const cheeseHero = (id: string, label: string, qty: number, spread: boolean): Ex
       : `Grate the ${label.toLowerCase()} on the large holes of a box grater.`,
   );
 
-export const EXTRA_HEROES: ExtraHero[] = [
+const HAND_HEROES: ExtraHero[] = [
   // Poultry and meat
   chickenLike(
     'chicken_drumsticks',
@@ -362,7 +364,7 @@ export const EXTRA_HEROES: ExtraHero[] = [
   rootHero('jewel_sweet_potatoes', 'Jewel Sweet Potatoes', 'Jewel sweet potatoes', 'sweet_potatoes', 'cut them into even ¾-inch cubes', true),
   mushroomHero('cremini_mushrooms', 'Cremini Mushrooms', 'cremini mushrooms', 'trim the stems'),
   mushroomHero('shiitake_mushrooms', 'Shiitake Mushrooms', 'shiitake mushrooms', 'remove the tough stems'),
-  mushroomHero('oyster_mushrooms', 'Oyster Mushrooms', 'oyster mushrooms', 'trim the base of the cluster'),
+  mushroomHero('oyster_mushrooms', 'Oyster Mushrooms', 'oyster mushrooms', 'trim the base'),
   mushroomHero('portobello_mushrooms', 'Portobello Mushrooms', 'portobello mushrooms', 'remove the dark gills with a spoon'),
 
   // Ready-to-eat proteins for cold dishes
@@ -451,7 +453,7 @@ export const EXTRA_HEROES: ExtraHero[] = [
   ),
 ];
 
-export const EXTRA_SIDES: ExtraSide[] = [
+const HAND_SIDES: ExtraSide[] = [
   {
     id: 'broccolini',
     label: 'Broccolini',
@@ -512,13 +514,14 @@ const pastaBase = (id: string, label: string): ExtraBase => ({
   anchor: 'pasta',
 });
 
-const riceBase = (id: string, label: string): ExtraBase => ({
+const riceBase = (id: string, label: string, extra: Partial<ExtraBase> = {}): ExtraBase => ({
   id,
   label,
   qty: 1,
   kind: 'rice',
   prep: 'Rinse the rice under cool water until the water runs mostly clear, then drain it well.',
   anchor: 'rice',
+  ...extra,
 });
 
 const breadBase = (id: string, label: string): ExtraBase => ({
@@ -539,7 +542,7 @@ const tortillaBase = (id: string, label: string): ExtraBase => ({
   anchor: 'flour_tortillas',
 });
 
-export const EXTRA_BASES: ExtraBase[] = [
+const HAND_BASES: ExtraBase[] = [
   pastaBase('bucatini', 'Bucatini'),
   pastaBase('rigatoni', 'Rigatoni'),
   pastaBase('fettuccine', 'Fettuccine'),
@@ -556,9 +559,9 @@ export const EXTRA_BASES: ExtraBase[] = [
   pastaBase('conchiglie', 'Conchiglie'),
   riceBase('basmati_rice', 'Basmati Rice'),
   riceBase('jasmine_rice', 'Jasmine Rice'),
-  riceBase('arborio_rice', 'Arborio Rice'),
-  riceBase('wild_rice', 'Wild Rice'),
-  riceBase('red_rice', 'Red Rice'),
+  riceBase('arborio_rice', 'Arborio Rice', { cookMin: 18, waterRatio: 2.5, cookCue: 'the rice is tender and creamy at the edges' }),
+  riceBase('wild_rice', 'Wild Rice', { cookMin: 40, waterRatio: 3, cookCue: 'the grains split open and are tender and chewy' }),
+  riceBase('red_rice', 'Red Rice', { cookMin: 30, waterRatio: 2.25 }),
   {
     id: 'hulled_barley',
     label: 'Hulled Barley',
@@ -594,6 +597,22 @@ export const EXTRA_BASES: ExtraBase[] = [
   tortillaBase('tomato_basil_tortillas', 'Tomato Basil Tortillas'),
   tortillaBase('almond_flour_tortillas', 'Almond Flour Tortillas'),
 ];
+
+/** Hand-written items win; catalog items fill in the rest without duplicate ids. */
+function mergeById<T extends { id: string }>(base: T[], extra: T[]): T[] {
+  const seen = new Set(base.map((item) => item.id));
+  const out = [...base];
+  for (const item of extra) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    out.push(item);
+  }
+  return out;
+}
+
+export const EXTRA_HEROES: ExtraHero[] = mergeById(HAND_HEROES, CATALOG_HEROES);
+export const EXTRA_SIDES: ExtraSide[] = mergeById(HAND_SIDES, CATALOG_SIDES);
+export const EXTRA_BASES: ExtraBase[] = mergeById(HAND_BASES, CATALOG_BASES);
 
 const anchorsOf = (items: Array<{ id: string; anchor: string }>): Record<string, string> =>
   Object.fromEntries(items.map((item) => [item.id, item.anchor]));

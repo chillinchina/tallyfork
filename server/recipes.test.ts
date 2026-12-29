@@ -12,8 +12,9 @@ import {
   validateRecipes,
 } from '../shared/recipes';
 import { FORMATS, GENERATED_QUOTAS, GENERATED_RECIPES } from '../shared/recipeGenerator';
+import { BASES, HEROES } from '../shared/recipeData';
 import { ALLERGENS, APPLIANCES, RECIPE_PICTURES } from '../shared/types';
-import { INGREDIENTS, INGREDIENT_BY_ID } from '../shared/catalog';
+import { CORE_INGREDIENT_COUNT, INGREDIENTS, INGREDIENT_BY_ID } from '../shared/catalog';
 import { DEFAULT_SETTINGS, DEFAULT_STORES, generatePlan, recipeAllowed } from '../shared/planner';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -275,6 +276,8 @@ test('new recipes keep honest allergens and clean step text', () => {
   let almondButterRecipes = 0;
   let hummusRecipes = 0;
   const badText: string[] = [];
+  const simmerFormats = new Set(['stew', 'soup', 'curry', 'chili', 'pilaf', 'slow_cooker', 'pressure_cooker', 'rice_cooker']);
+  const needsSimmerIds = new Set(Object.values(HEROES).filter((hero) => hero.needsSimmer).map((hero) => hero.id));
   for (const recipe of RECIPES.slice(CLASSIC_RECIPES_COUNT)) {
     const ids = recipe.ingredients.map((item) => item.ingredientId);
     const allergens = getRecipeAllergens(recipe);
@@ -293,9 +296,64 @@ test('new recipes keep honest allergens and clean step text', () => {
       if (/sandwich/i.test(recipe.generated?.format ?? '') && /(sourdough|rye|whole wheat|multigrain|pumpernickel|seeded rye) bread/.test(text) && text.includes('bun half')) badText.push(recipe.id);
       if (/the (baby Kale|cherry Tomatoes|rainbow Carrots|yellow Peaches|Baby Spinach)\b/.test(text)) badText.push(recipe.id);
       if (/risotto/i.test(recipe.name) && /\b(basmati|jasmine|wild rice|red rice)\b/i.test(text)) badText.push(recipe.id);
+      // Catalog names title-cased once must not turn "Cox's" into "Cox'S" or leak organic twins.
+      if (/\w'S\b/.test(`${recipe.name} ${text}`)) badText.push(recipe.id);
+      if (/\bFrozen organic\b/i.test(`${recipe.name} ${text}`)) badText.push(recipe.id);
+      // Lowercased meat labels must not keep a capital letter mid-sentence ("merguez Sausage").
+      if (/\b[a-z]+ (?:Sausage|Beef|Roast|Steak|Chops|Breast|Thighs|Drumsticks|Tenderloin|Brisket|Cutlets|Fillet|Fillets|Shank|Belly)\b/.test(text)) badText.push(recipe.id);
+      // Recipe names must not repeat a word, including a hyphenated tail ("Lemon-Butter Butter Beans").
+      const nameWords = recipe.name
+        .toLowerCase()
+        .split(/\s+/)
+        .map((word) => word.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
+        .filter((word) => word.length > 0);
+      for (let i = 0; i + 1 < nameWords.length; i += 1) {
+        const a = nameWords[i];
+        const b = nameWords[i + 1];
+        if (a === b || (a.includes('-') && a.endsWith(`-${b}`)) || (b.includes('-') && b.startsWith(`${a}-`))) {
+          badText.push(recipe.id);
+          break;
+        }
+      }
+      // Noodle bases belong in noodle soup, not in pasta formats that say "al dente" and "drain the pasta".
+      const format = recipe.generated?.format ?? '';
+      const baseDef = recipe.generated?.base ? BASES[recipe.generated.base] : undefined;
+      if (baseDef?.noodle && !format.includes('noodle_soup')) badText.push(recipe.id);
+      if (baseDef?.noodle && /\b(al dente|drain the pasta|twirl the pasta|the pasta is (tender|done)|pasta does not stick)\b/i.test(text)) badText.push(recipe.id);
+      // Dried pulses need liquid and a long simmer, never a dry pan or a cold sandwich.
+      if (recipe.generated && needsSimmerIds.has(recipe.generated.hero) && !simmerFormats.has(format)) badText.push(recipe.id);
+      // Fractional cup amounts take a singular unit ("½ cup of milk", not "½ cups of milk").
+      if (/(?:^|[^0-9½¼¾⅓⅔])(?:½|¼|¾|⅓|⅔|1)\s+cups\b/.test(text)) badText.push(recipe.id);
     }
   }
   assert.deepEqual(badText, [], 'generated step text has no doubled cues, case slips, or wrong base wording');
   assert.ok(almondButterRecipes >= 3, 'almond butter recipes exist and carry the tree-nut allergen');
   assert.ok(hummusRecipes >= 30, 'hummus recipes exist and carry the sesame allergen');
+});
+
+test('catalog ingredients appear in generated recipes as mains, sides, and bases', () => {
+  const generatedIds = new Set(INGREDIENTS.slice(CORE_INGREDIENT_COUNT).map((item) => item.id));
+  const usedAsHero = new Set<string>();
+  const usedAsSide = new Set<string>();
+  const usedAsBase = new Set<string>();
+  const usedAnywhere = new Set<string>();
+  for (const recipe of RECIPES.slice(CLASSIC_RECIPES_COUNT)) {
+    const meta = recipe.generated!;
+    if (generatedIds.has(meta.hero)) usedAsHero.add(meta.hero);
+    // Base-side styles keep the vegetable in extraVeg and the base in side; veg-side styles keep the side in side.
+    const sideId = meta.extraVeg ?? meta.side;
+    if (generatedIds.has(sideId)) usedAsSide.add(sideId);
+    if (meta.base && generatedIds.has(meta.base)) usedAsBase.add(meta.base);
+    for (const item of recipe.ingredients) {
+      if (generatedIds.has(item.ingredientId)) usedAnywhere.add(item.ingredientId);
+    }
+  }
+  assert.ok(usedAsHero.size >= 400, `generated catalog items should be mains in many recipes (got ${usedAsHero.size})`);
+  assert.ok(usedAsSide.size >= 700, `generated catalog items should be sides in many recipes (got ${usedAsSide.size})`);
+  assert.ok(usedAsBase.size >= 400, `generated catalog items should be bases in many recipes (got ${usedAsBase.size})`);
+  assert.ok(usedAnywhere.size >= 1500, `many generated catalog items should show up in recipe ingredient lists (got ${usedAnywhere.size})`);
+  // Every catalog-based recipe line keeps its catalog id, so its price tag, group, and allergens stay catalog data.
+  for (const id of [...usedAsHero, ...usedAsSide, ...usedAsBase]) {
+    assert.ok(INGREDIENT_BY_ID[id], `${id} must be a catalog ingredient`);
+  }
 });
