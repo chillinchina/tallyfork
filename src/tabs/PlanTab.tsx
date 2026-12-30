@@ -16,7 +16,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { NearbyResponse, PlanEvaluation, Settings, SlotView, SourcesStatus } from '../../shared/types';
-import { MEAL_TYPE_LABELS } from '../../shared/types';
+import { APPETITE_LABELS, MEAL_TYPE_LABELS } from '../../shared/types';
 import { buildLocalChefNote } from '../../shared/planner';
 import { getAiNote } from '../lib/api';
 import { buildAiSummary } from '../lib/share';
@@ -81,8 +81,8 @@ export function PlanTab({
     () =>
       `${evaluation.total.toFixed(2)}|${evaluation.slots
         .map((view) => `${view.slot.id}:${view.slot.kind}:${view.slot.recipeId ?? ''}`)
-        .join(',')}|${settings.people}:${settings.days}:${settings.mealsPerDay}`,
-    [evaluation, settings.people, settings.days, settings.mealsPerDay],
+        .join(',')}|${settings.people}:${settings.days}:${settings.mealsPerDay}:${settings.appetite}`,
+    [evaluation, settings.people, settings.days, settings.mealsPerDay, settings.appetite],
   );
 
   useEffect(() => {
@@ -221,8 +221,9 @@ export function PlanTab({
               {pluralize(settings.days, 'day')} of meals.
             </h1>
             <p className="plan-hero-sub">
-              {settings.mealsPerDay} {pluralize(settings.mealsPerDay, 'meal')} a day · {storeNames.length}{' '}
-              {pluralize(storeNames.length, 'store')} · {settings.reuseLeftovers ? 'leftovers reused' : 'no leftover reuse'}
+              {settings.mealsPerDay} {pluralize(settings.mealsPerDay, 'meal')} a day · {APPETITE_LABELS[settings.appetite]} portions ·{' '}
+              {storeNames.length} {pluralize(storeNames.length, 'store')} ·{' '}
+              {settings.reuseLeftovers ? 'leftovers reused' : 'no leftover reuse'}
             </p>
           </div>
           <DataBadge mode={evaluation.dataMode} />

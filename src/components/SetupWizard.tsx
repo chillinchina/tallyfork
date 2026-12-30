@@ -33,6 +33,9 @@ import type {
 import {
   ALLERGEN_LABELS,
   ALLERGENS,
+  APPETITES,
+  APPETITE_FACTORS,
+  APPETITE_LABELS,
   APPLIANCE_LABELS,
   APPLIANCES,
   CUISINES,
@@ -43,7 +46,7 @@ import {
 import { getStore } from '../../shared/stores';
 import { getMealPattern, leftoverLimit } from '../../shared/planner';
 import { getNearby } from '../lib/api';
-import { money, pluralize, skillLabel } from '../lib/format';
+import { money, pluralize, skillLabel, trimNum } from '../lib/format';
 import { Logo, Spinner, Stepper, StoreTile, Toggle, cx } from './Ui';
 import { IngredientPicker } from './IngredientPicker';
 
@@ -78,6 +81,11 @@ const SKILL_OPTIONS: Array<{ value: 1 | 2 | 3; title: string; description: strin
   { value: 2, title: 'Home cook', description: 'Comfortable with basic cooking.' },
   { value: 3, title: 'Confident', description: 'Ready for longer recipes.' },
 ];
+const APPETITE_OPTIONS = APPETITES.map((value) => ({
+  value,
+  label: APPETITE_LABELS[value],
+  hint: `${APPETITE_FACTORS[value]}× portion`,
+}));
 
 const DISLIKE_SUGGESTIONS = ['peanut_butter', 'mushrooms', 'onions', 'tomatoes', 'eggs', 'salmon', 'tofu', 'chickpeas'];
 const AT_HOME_SUGGESTIONS = ['olive_oil', 'butter', 'eggs', 'garlic', 'honey', 'cinnamon', 'rice', 'oats'];
@@ -137,6 +145,7 @@ export function SetupWizard({
 
   const patch = (next: Partial<Settings>) => setSettings((previous) => ({ ...previous, ...next }));
   const pattern = getMealPattern(settings.mealsPerDay);
+  const mealServings = settings.people * APPETITE_FACTORS[settings.appetite];
   const nearbyStores = zipInfo.stores;
   const selectedNearby = storeIds.filter((id) => nearbyStores.some((entry) => entry.storeId === id));
   const stepDef = STEPS[step];
@@ -230,7 +239,7 @@ export function SetupWizard({
 
   const stepIntro =
     stepDef.key === 'household'
-      ? 'Tallyfork sizes every recipe and the grocery list to your household.'
+      ? 'Tallyfork sizes every recipe and the grocery list to your household and how much you eat.'
       : stepDef.key === 'budget'
         ? 'Set the amount for the whole plan. A weekly budget covers the days in your plan.'
         : stepDef.key === 'stores'
@@ -282,7 +291,7 @@ export function SetupWizard({
             <strong>Your plan so far</strong>
             <span>
               {settings.people} {pluralize(settings.people, 'person', 'people')} · {settings.days} {pluralize(settings.days, 'day')} ·{' '}
-              {settings.mealsPerDay} {pluralize(settings.mealsPerDay, 'meal')}/day
+              {settings.mealsPerDay} {pluralize(settings.mealsPerDay, 'meal')}/day · {APPETITE_LABELS[settings.appetite]} portions
             </span>
             <span>
               {money(settings.budget)} {settings.budgetPeriod === 'week' ? 'weekly' : 'per-trip'} budget · ZIP {zipInfo.zip} · {storeIds.length}{' '}
@@ -342,6 +351,27 @@ export function SetupWizard({
                   </div>
                   <p className="wizard-note">
                     Daily rhythm: {getMealPattern(settings.mealsPerDay).map((type) => MEAL_TYPE_LABELS[type]).join(' → ')}
+                  </p>
+                </div>
+                <div className="wizard-block">
+                  <span className="field-label">How much do you want to eat?</span>
+                  <p className="field-help">Portion size for each person at each meal. Recipes and grocery amounts scale to it.</p>
+                  <div className="wizard-choice-grid" role="group" aria-label="How much do you want to eat">
+                    {APPETITE_OPTIONS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        className={cx('wizard-choice', settings.appetite === option.value && 'is-active')}
+                        aria-pressed={settings.appetite === option.value}
+                        onClick={() => patch({ appetite: option.value })}
+                      >
+                        <strong>{option.label}</strong>
+                        <span>{option.hint}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="wizard-note">
+                    Your plan cooks {trimNum(mealServings, 2)} {mealServings === 1 ? 'serving' : 'servings'} at each meal.
                   </p>
                 </div>
               </div>
@@ -726,7 +756,8 @@ export function SetupWizard({
                   <ul>
                     <li>
                       <User size={14} aria-hidden="true" /> {settings.people} {pluralize(settings.people, 'person', 'people')}, {settings.days}{' '}
-                      {pluralize(settings.days, 'day')}, {settings.mealsPerDay} {pluralize(settings.mealsPerDay, 'meal')} a day
+                      {pluralize(settings.days, 'day')}, {settings.mealsPerDay} {pluralize(settings.mealsPerDay, 'meal')} a day,{' '}
+                      {APPETITE_LABELS[settings.appetite].toLowerCase()} portions
                     </li>
                     <li>
                       <Wallet size={14} aria-hidden="true" /> {money(settings.budget)} {settings.budgetPeriod === 'week' ? 'weekly' : 'per-trip'} budget

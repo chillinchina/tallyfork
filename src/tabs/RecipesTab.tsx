@@ -4,7 +4,7 @@ import type { MealType, PlanEvaluation, Recipe, Settings } from '../../shared/ty
 import { MEAL_TYPE_LABELS, MEAL_TYPE_ORDER, RECIPE_PICTURES } from '../../shared/types';
 import { CLASSIC_RECIPES_COUNT, GENERATED_RECIPES_COUNT, RECIPES, RECIPE_BY_ID } from '../../shared/recipes';
 import { recipeAllowed } from '../../shared/planner';
-import { formatMinutes, money, pluralize, skillLabel } from '../lib/format';
+import { formatMinutes, money, pluralize, skillLabel, trimNum } from '../lib/format';
 import { Badge, EmptyState, RecipePhoto, SafetyNote, cx } from '../components/Ui';
 
 type ViewMode = 'plan' | 'all' | 'favorites';
@@ -312,8 +312,10 @@ export function RecipesTab({
                       <span aria-hidden="true">·</span>
                       {money(cost)}/serving
                     </span>
-                    {batch && batch.totalServings > recipe.baseServings ? (
-                      <span className="recipe-card-batch">{batch.totalServings} servings planned</span>
+                    {batch && Math.abs(batch.totalServings - recipe.baseServings) > 0.001 ? (
+                      <span className="recipe-card-batch">
+                        {trimNum(batch.totalServings)} {pluralize(batch.totalServings, 'serving')} planned
+                      </span>
                     ) : (
                       <span className="recipe-card-open">View recipe</span>
                     )}

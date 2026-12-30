@@ -37,6 +37,7 @@ import {
   makePlanCheaper,
   makePlanFaster,
   normalizePlan,
+  plannedRecipeServings,
   reconcilePlanChange,
   swapSlot,
   type ReconcileResult,
@@ -120,9 +121,15 @@ function makeSettingsKey(settings: Settings): string {
   return JSON.stringify({ ...settings, listStrategy: undefined });
 }
 
-/** Settings that change which recipes are planned. Budget and list strategy are not part of it. */
+/** Settings that change which recipes are planned. Budget, portion size, and list strategy are not part of it. */
 function makeRecipeKey(settings: Settings): string {
-  const { budget: _budget, budgetPeriod: _budgetPeriod, listStrategy: _listStrategy, ...recipeInputs } = settings;
+  const {
+    budget: _budget,
+    budgetPeriod: _budgetPeriod,
+    listStrategy: _listStrategy,
+    appetite: _appetite,
+    ...recipeInputs
+  } = settings;
   return JSON.stringify(recipeInputs);
 }
 
@@ -327,12 +334,12 @@ function Workspace({
     const storesChanged = previous.storesKey !== storesKey;
     const recipeChanged = previous.recipeKey !== recipeKey;
     regenRef.current = { settingsKey, storesKey, recipeKey };
-    // Only the budget changed: keep the plan and re-run the cheaper-recipe guard if needed.
-    const budgetOnly = settingsChanged && !storesChanged && !recipeChanged;
+    // Only the budget or portion size changed: keep the recipes and re-price the plan.
+    const repriceOnly = settingsChanged && !storesChanged && !recipeChanged;
     const timer = window.setTimeout(() => {
       const previousTotal = stableRef.current.total;
       let result: ReconcileResult;
-      if (budgetOnly) {
+      if (repriceOnly) {
         result = runReconcile(effectivePlanRef.current, effectivePlanRef.current, previousTotal);
         notifyPlanChange(result, previousTotal, 'settings');
       } else {
@@ -355,7 +362,7 @@ function Workspace({
         priceVersion: priceVersionRef.current,
         total: result.evaluation.budget.priced ? result.evaluation.total : 0,
       };
-    }, budgetOnly ? 60 : settingsChanged ? 420 : 140);
+    }, repriceOnly ? 60 : settingsChanged ? 420 : 140);
     return () => window.clearTimeout(timer);
   }, [settingsKey, storesKey, recipeKey, notify, runReconcile, notifyPlanChange]);
 
@@ -612,6 +619,10 @@ function Workspace({
   const sheetCost = sheetRecipe
     ? sheetBatch?.costPerServing ?? planCtx.recipeCostPerServing(sheetRecipe.id)
     : undefined;
+  const sheetDefaultServings = useMemo(
+    () => plannedRecipeServings(sheetRecipe?.id, evaluation.batches, settings),
+    [sheetRecipe, settings, evaluation.batches],
+  );
 
   const sharePayload = useMemo(
     () => buildSharePayload(evaluation, settings, zipInfo, checked),
@@ -1061,6 +1072,7 @@ function Workspace({
         isFavorite={sheetRecipe ? favorites.includes(sheetRecipe.id) : false}
         onToggleFavorite={toggleFavorite}
         costPerServing={sheetCost}
+        defaultServings={sheetDefaultServings}
         atHome={settings.atHome}
       />
 

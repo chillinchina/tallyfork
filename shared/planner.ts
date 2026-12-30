@@ -21,7 +21,7 @@ import type {
   SlotView,
   SwapCandidate,
 } from './types';
-import { ALLERGEN_LABELS, MEAL_TYPE_LABELS, MEAL_TYPE_ORDER, SECTION_ORDER } from './types';
+import { ALLERGEN_LABELS, APPETITE_FACTORS, MEAL_TYPE_LABELS, MEAL_TYPE_ORDER, SECTION_ORDER } from './types';
 import { INGREDIENT_BY_ID, hashUnit, isDealActive, round2 } from './catalog';
 import { PricingBook, computeComparison, type NeedLine } from './pricing';
 import {
@@ -38,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   people: 2,
   days: 7,
   mealsPerDay: 3,
+  appetite: 'normal',
   appliances: ['stove', 'oven', 'microwave', 'air_fryer', 'toaster_oven'],
   fridgeSpace: 'medium',
   diets: [],
@@ -52,6 +53,35 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const DEFAULT_STORES = ['heb', 'whole_foods', 'trader_joes', 'target', 'sprouts'];
+
+/** Portions each person eats at a meal. Normal is one serving. */
+export function appetiteFactor(settings: Pick<Settings, 'appetite'>): number {
+  return APPETITE_FACTORS[settings.appetite] ?? 1;
+}
+
+/** Servings one meal makes for the household at the chosen portion size. */
+export function householdServings(settings: Pick<Settings, 'people' | 'appetite'>): number {
+  return settings.people * appetiteFactor(settings);
+}
+
+/**
+ * Servings the recipe sheet opens with for a recipe in the current plan.
+ * A single batch that covers a leftover lunch counts the next-day meal too.
+ */
+export function plannedRecipeServings(
+  recipeId: string | null | undefined,
+  batches: RecipeBatch[],
+  settings: Pick<Settings, 'people' | 'appetite'>,
+): number | undefined {
+  if (!recipeId) return undefined;
+  const perMeal = householdServings(settings);
+  const batch = batches.find((entry) => entry.recipeId === recipeId);
+  const cooksForLeftovers =
+    batch !== undefined &&
+    batch.batches === 1 &&
+    batch.slots.some((slot) => Boolean(slot.coversLeftoverSlotId));
+  return perMeal * (cooksForLeftovers ? 2 : 1);
+}
 
 // ---------------------------------------------------------------------------
 // Hard filters and meal schedule
@@ -171,6 +201,7 @@ export function createPlanContext(
   // With a generous budget, price matters less and the seed can pick nicer dishes.
   // With a tight budget, the cheapest good recipe wins.
   const slotCount = Math.max(1, Math.round(settings.days)) * getMealPattern(settings.mealsPerDay).length;
+  // Portion size is left out here: eating less does not make recipe choice richer.
   const perServingBudget = Math.max(0, settings.budget) / (slotCount * Math.max(1, settings.people));
   const luxury = Math.max(0, Math.min(1, (perServingBudget - 4.5) / 8));
   const costWeight = 1.2 - luxury * 0.85;
@@ -657,6 +688,7 @@ function ingredientExists(ingredientId: string): boolean {
 
 export function evaluatePlanWithContext(plan: MealPlan, ctx: PlanContext): PlanEvaluation {
   const settings = ctx.settings;
+  const servingsPerMeal = householdServings(settings);
   const ordered = plan.slots
     .map((slot, index) => ({ slot, index }))
     .sort(
@@ -719,7 +751,7 @@ export function evaluatePlanWithContext(plan: MealPlan, ctx: PlanContext): PlanE
     const cover = coversValidLeftover(slot, byId);
     const multiplier = cover ? 2 : 1;
     const perServing = ctx.recipeCostPerServing(recipe.id);
-    const estCost = round2(perServing * settings.people * multiplier);
+    const estCost = round2(perServing * servingsPerMeal * multiplier);
     const target = slot.coversLeftoverSlotId ? byId.get(slot.coversLeftoverSlotId) : undefined;
     const targetRecipe = target?.recipeId ? RECIPE_BY_ID[target.recipeId] : undefined;
     views.push({
@@ -733,7 +765,7 @@ export function evaluatePlanWithContext(plan: MealPlan, ctx: PlanContext): PlanE
       leftoverTargetName: cover ? targetRecipe?.name : undefined,
     });
 
-    const scale = (settings.people / recipe.baseServings) * multiplier;
+    const scale = (servingsPerMeal / recipe.baseServings) * multiplier;
     for (const item of recipe.ingredients) {
       if (settings.atHome.includes(item.ingredientId)) {
         atHomeSet.add(item.ingredientId);
@@ -826,7 +858,7 @@ export function evaluatePlanWithContext(plan: MealPlan, ctx: PlanContext): PlanE
   for (const view of views) {
     if (view.isLeftover || !view.recipe) continue;
     const cover = coversValidLeftover(view.slot, byId);
-    const servings = settings.people * (cover ? 2 : 1);
+    const servings = servingsPerMeal * (cover ? 2 : 1);
     const entry = batchMap.get(view.recipe.id) ?? { slots: [], totalServings: 0, batches: 0 };
     entry.slots.push(view.slot);
     entry.totalServings += servings;
@@ -1126,7 +1158,7 @@ function optimizeCheaper(plan: MealPlan, ctx: PlanContext, options: OptimizeChea
         return others > 0 || ctx.settings.atHome.includes(ingredientId);
       };
       const marginalCost = (recipe: Recipe): number => {
-        const factor = ctx.settings.people / Math.max(1, recipe.baseServings);
+        const factor = householdServings(ctx.settings) / Math.max(1, recipe.baseServings);
         let sum = 0;
         for (const id of new Set(recipe.ingredients.map((item) => item.ingredientId))) {
           if (covered(id)) continue;

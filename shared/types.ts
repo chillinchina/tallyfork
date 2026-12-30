@@ -71,6 +71,20 @@ export const CUISINES = [
 ] as const;
 export type Cuisine = (typeof CUISINES)[number];
 
+export const APPETITES = ['light', 'normal', 'hearty'] as const;
+export type Appetite = (typeof APPETITES)[number];
+export const APPETITE_LABELS: Record<Appetite, string> = {
+  light: 'Light',
+  normal: 'Normal',
+  hearty: 'Hearty',
+};
+/** Portion factor for each person at each meal. Normal is one serving. */
+export const APPETITE_FACTORS: Record<Appetite, number> = {
+  light: 0.75,
+  normal: 1,
+  hearty: 1.5,
+};
+
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export const MEAL_TYPE_LABELS: Record<MealType, string> = {
   breakfast: 'Breakfast',
@@ -179,6 +193,8 @@ export interface Settings {
   people: number;
   days: number;
   mealsPerDay: number;
+  /** How much each person eats at each meal: Light (0.75x), Normal (1x), or Hearty (1.5x). */
+  appetite: Appetite;
   appliances: Appliance[];
   fridgeSpace: FridgeSpace;
   diets: Diet[];

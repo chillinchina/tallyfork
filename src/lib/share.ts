@@ -9,6 +9,7 @@ import type {
 } from '../../shared/types';
 import {
   ALLERGEN_LABELS,
+  APPETITE_LABELS,
   APPLIANCE_LABELS,
   DEAL_TYPE_LABELS,
   DIET_LABELS,
@@ -89,7 +90,7 @@ export function buildSharePayload(
 
   return {
     title: 'Tallyfork grocery list',
-    subtitle: `${settings.people} ${pluralize(settings.people, 'person', 'people')} · ${settings.days} ${pluralize(settings.days, 'day')} · ${settings.mealsPerDay} ${pluralize(settings.mealsPerDay, 'meal')} a day · ZIP ${zipInfo.zip}`,
+    subtitle: `${settings.people} ${pluralize(settings.people, 'person', 'people')} · ${settings.days} ${pluralize(settings.days, 'day')} · ${settings.mealsPerDay} ${pluralize(settings.mealsPerDay, 'meal')} a day · ${APPETITE_LABELS[settings.appetite]} portions · ZIP ${zipInfo.zip}`,
     total: evaluation.total,
     saved: evaluation.totalSaved,
     budgetText: budgetSentence(evaluation, settings),
@@ -176,7 +177,7 @@ export function buildAiSummary(evaluation: PlanEvaluation, settings: Settings): 
     : 'no appliances (no-cook only)';
   return [
     `Price data: public sources (BLS averages, Whole Foods/Wegmans medians, Open Prices observations) with labelled estimates. Grocery items with a real public price: ${evaluation.priceBasis.realItems} of ${evaluation.priceBasis.totalItems}; estimated: ${evaluation.priceBasis.estimateItems}.`,
-    `Household: ${settings.people} people, ${settings.days} days, ${settings.mealsPerDay} meals per day.`,
+    `Household: ${settings.people} people, ${settings.days} days, ${settings.mealsPerDay} meals per day, ${APPETITE_LABELS[settings.appetite].toLowerCase()} portions.`,
     budgetLine,
     `Shopping mode: ${selected?.kind === 'split' ? 'two-store split' : 'single store'} at ${usedStores}.`,
     `Diet: ${diets}. Allergens excluded: ${allergies}. Favorite cuisines: ${favCuisines}.`,

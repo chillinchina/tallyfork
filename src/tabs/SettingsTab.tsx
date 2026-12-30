@@ -30,6 +30,9 @@ import type {
 import {
   ALLERGEN_LABELS,
   ALLERGENS,
+  APPETITES,
+  APPETITE_FACTORS,
+  APPETITE_LABELS,
   APPLIANCE_LABELS,
   APPLIANCES,
   CUISINES,
@@ -280,6 +283,31 @@ export function SettingsTab({
                 />
               </div>
             </div>
+          </div>
+          <div className="field-block">
+            <span className="field-label" id="appetite-label">
+              How much do you want to eat?
+            </span>
+            <div className="option-chip-wrap" role="group" aria-labelledby="appetite-label">
+              {APPETITES.map((appetite) => {
+                const active = settings.appetite === appetite;
+                return (
+                  <button
+                    key={appetite}
+                    type="button"
+                    className={cx('option-chip option-chip--small', active && 'is-active')}
+                    aria-pressed={active}
+                    onClick={() => onChange({ appetite })}
+                  >
+                    {APPETITE_LABELS[appetite]} · {APPETITE_FACTORS[appetite]}×
+                  </button>
+                );
+              })}
+            </div>
+            <p className="field-help">
+              Portion size for each person at each meal. This changes the servings you cook and the amounts on the grocery
+              list.
+            </p>
           </div>
           <p className="field-help meal-pattern-line">
             Daily meals: <strong>{mealPattern.map((meal) => MEAL_TYPE_LABELS[meal]).join(', ')}</strong>. Budget is for

@@ -16,8 +16,21 @@ import {
 import type { Recipe } from '../../shared/types';
 import { ALLERGEN_LABELS, APPLIANCE_LABELS, MEAL_TYPE_LABELS } from '../../shared/types';
 import { getRecipeAllergens, getRecipeIngredientDetails } from '../../shared/recipes';
-import { formatMinutes, formatQty, formatTimer, money, skillLabel } from '../lib/format';
+import { formatMinutes, formatQty, formatTimer, money, skillLabel, trimNum } from '../lib/format';
 import { Badge, RecipePhoto, SafetyNote, Sheet, cx } from './Ui';
+
+const MIN_SERVINGS = 0.5;
+const MAX_SERVINGS = 12;
+const SERVING_STEP = 0.5;
+
+/** Step on a half-serving grid, snapping fractional planned amounts to the nearest grid line. */
+function stepServings(value: number, direction: 1 | -1): number {
+  const raw =
+    direction > 0
+      ? Math.ceil((value + 0.001) / SERVING_STEP) * SERVING_STEP
+      : Math.floor((value - 0.001) / SERVING_STEP) * SERVING_STEP;
+  return Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, Math.round(raw * 100) / 100));
+}
 
 interface TimerState {
   stepIndex: number;
@@ -35,6 +48,7 @@ export function RecipeSheet({
   isFavorite,
   onToggleFavorite,
   costPerServing,
+  defaultServings,
   atHome = [],
 }: {
   recipe: Recipe | null;
@@ -42,20 +56,21 @@ export function RecipeSheet({
   isFavorite: boolean;
   onToggleFavorite: (recipeId: string) => void;
   costPerServing?: number;
+  defaultServings?: number;
   atHome?: string[];
 }) {
-  const [servings, setServings] = useState(recipe?.baseServings ?? 2);
+  const [servings, setServings] = useState(defaultServings ?? recipe?.baseServings ?? 2);
   const [timer, setTimer] = useState<TimerState | null>(null);
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set());
   const recipeId = recipe?.id;
 
   useEffect(() => {
     if (recipe) {
-      setServings(recipe.baseServings);
+      setServings(defaultServings ?? recipe.baseServings);
       setTimer(null);
       setCheckedIngredients(new Set());
     }
-  }, [recipeId]);
+  }, [recipeId, defaultServings]);
 
   useEffect(() => {
     if (!timer?.running || timer.endsAt === null) return;
@@ -80,6 +95,7 @@ export function RecipeSheet({
   if (!recipe) return null;
 
   const scale = servings / recipe.baseServings;
+  const servingsLabel = `${trimNum(servings, 2)} ${servings === 1 ? 'serving' : 'servings'}`;
   const allergens = getRecipeAllergens(recipe);
   const timerDoneLabel = timer?.label;
 
@@ -166,20 +182,20 @@ export function RecipeSheet({
           <div className="servings-stepper">
             <button
               type="button"
-              onClick={() => setServings((value) => Math.max(1, value - 1))}
-              disabled={servings <= 1}
+              onClick={() => setServings((value) => stepServings(value, -1))}
+              disabled={servings <= MIN_SERVINGS + 0.001}
               aria-label="Decrease servings"
             >
               <Minus size={15} />
             </button>
             <span aria-live="polite">
               <Users size={15} aria-hidden="true" />
-              {servings}
+              {trimNum(servings, 2)}
             </span>
             <button
               type="button"
-              onClick={() => setServings((value) => Math.min(12, value + 1))}
-              disabled={servings >= 12}
+              onClick={() => setServings((value) => stepServings(value, 1))}
+              disabled={servings >= MAX_SERVINGS - 0.001}
               aria-label="Increase servings"
             >
               <Plus size={15} />
@@ -193,7 +209,7 @@ export function RecipeSheet({
               <strong className="fact-value">{money(costPerServing)}</strong>
             </div>
             <div className="recipe-fact">
-              <span className="fact-label">Est. for {servings} servings</span>
+              <span className="fact-label">Est. for {servingsLabel}</span>
               <strong className="fact-value">{money(costPerServing * servings)}</strong>
             </div>
           </>
@@ -237,9 +253,7 @@ export function RecipeSheet({
         <section aria-labelledby="recipe-ingredients-title">
           <h3 id="recipe-ingredients-title" className="subhead">
             Ingredients
-            <span>
-              {servings} {servings === 1 ? 'serving' : 'servings'}
-            </span>
+            <span>{servingsLabel}</span>
           </h3>
           <ul className="ingredient-list">
             {details.map((entry, index) => {

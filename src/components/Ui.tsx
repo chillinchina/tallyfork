@@ -391,9 +391,9 @@ export function Sheet({
     };
   }, [open]);
 
-  if (!open || typeof document === 'undefined') return null;
+  if (!open) return null;
 
-  return createPortal(
+  const sheet = (
     <div
       className="sheet-backdrop"
       onMouseDown={(event) => {
@@ -419,9 +419,11 @@ export function Sheet({
         <div className="sheet-body">{children}</div>
         {footer ? <footer className="sheet-foot">{footer}</footer> : null}
       </section>
-    </div>,
-    document.body,
+    </div>
   );
+  // Server rendering has no portal target, so return the dialog markup inline.
+  if (typeof document === 'undefined') return sheet;
+  return createPortal(sheet, document.body);
 }
 
 export function BackButton({ onClick, children = 'Back' }: { onClick: () => void; children?: ReactNode }) {
@@ -438,7 +440,13 @@ export function BackButton({ onClick, children = 'Back' }: { onClick: () => void
 // ---------------------------------------------------------------------------
 
 export function recipePhotoUrl(picture: Recipe['picture']): string {
-  const base = import.meta.env.BASE_URL || '/';
+  let base = '/';
+  try {
+    base = import.meta.env.BASE_URL || '/';
+  } catch {
+    // Outside Vite (for example in Node tests), import.meta.env is undefined.
+    base = '/';
+  }
   return `${base}recipes/${picture ?? 'skillet'}.jpg`;
 }
 

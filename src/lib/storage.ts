@@ -1,5 +1,6 @@
 import {
   ALLERGENS,
+  APPETITES,
   APPLIANCES,
   CUISINES,
   DIETS,
@@ -45,9 +46,24 @@ function keys() {
 
 const BASE_SEED = 20_261_227;
 
+interface KeyValueStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+function browserStorage(): KeyValueStorage | null {
+  try {
+    const scope = globalThis as typeof globalThis & { window?: { localStorage?: KeyValueStorage } };
+    return scope.window?.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function storageGet(key: string): string | null {
   try {
-    return window.localStorage.getItem(key);
+    return browserStorage()?.getItem(key) ?? null;
   } catch {
     return null;
   }
@@ -55,7 +71,7 @@ function storageGet(key: string): string | null {
 
 function storageSet(key: string, value: string): void {
   try {
-    window.localStorage.setItem(key, value);
+    browserStorage()?.setItem(key, value);
   } catch {
     // Storage can be full or blocked; the app still works in memory.
   }
@@ -114,6 +130,7 @@ export function sanitizeSettings(raw: unknown): Settings {
       : base.fridgeSpace;
   const skill = raw.skill === 1 || raw.skill === 2 || raw.skill === 3 ? raw.skill : base.skill;
   const maxTime = [0, 20, 30, 45, 60].includes(Number(raw.maxTime)) ? Number(raw.maxTime) : base.maxTime;
+  const appetite = pickEnum(APPETITES, [raw.appetite])[0] ?? base.appetite;
 
   const appliances = Array.isArray(raw.appliances) ? pickEnum(APPLIANCES, raw.appliances) : base.appliances;
   const diets = Array.isArray(raw.diets) ? pickEnum(DIETS, raw.diets) : base.diets;
@@ -145,6 +162,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     people: pickNumbers(raw.people, base.people, 1, 8),
     days: pickNumbers(raw.days, base.days, 1, 7),
     mealsPerDay: pickNumbers(raw.mealsPerDay, base.mealsPerDay, 1, 5),
+    appetite,
     appliances,
     fridgeSpace,
     diets,
@@ -294,7 +312,7 @@ export function clearAllStorage(): void {
   const legacy = ['settings', 'stores', 'zipInfo', 'plan', 'favorites', 'checked'].map((name) => `${PREFIX}${name}`);
   for (const key of [...Object.values(keys()), ...legacy]) {
     try {
-      window.localStorage.removeItem(key);
+      browserStorage()?.removeItem(key);
     } catch {
       // Ignore unavailable storage.
     }
